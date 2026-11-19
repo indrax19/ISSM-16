@@ -74,8 +74,8 @@ function mapQuotation(id: string, data: Record<string, unknown>): Quotation {
 }
 
 export const quotationAPI = {
-  subscribeAll(onData: (quotations: Quotation[]) => void, onError?: (error: Error) => void, maxItems = 50): Unsubscribe {
-    const q = query(collection(db, QUOTATIONS_COLLECTION), orderBy("created_at", "desc"), limit(maxItems));
+  subscribeAll(onData: (quotations: Quotation[]) => void, onError?: (error: Error) => void): Unsubscribe {
+    const q = query(collection(db, QUOTATIONS_COLLECTION), orderBy("created_at", "desc"));
     return onSnapshot(q, (snapshot) => {
       onData(snapshot.docs.map((quotation) => mapQuotation(quotation.id, quotation.data())));
     }, onError);
