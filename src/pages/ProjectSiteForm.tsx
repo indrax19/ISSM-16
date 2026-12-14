@@ -111,8 +111,8 @@ const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit"
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? undefined : Number(value));
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
-  if (!total) return undefined;
   if (paid <= 0) return "Unpaid";
+  if (!total) return undefined;
   if (paid >= total) return "Paid";
   return "Partial";
 };
