@@ -284,7 +284,7 @@ export default function NewQuotation() {
   return (
     <div className="w-full min-w-0 space-y-4 pb-6 sm:space-y-6 sm:pb-8">
       <div className="flex min-w-0 items-center gap-2">
-        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate("/quotations")} aria-label="Back to quotations"><ArrowLeft className="h-3.5 w-3.5" /></Button>
+        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" onClick={() => navigate("/quotations")} aria-label="Back to quotations"><ArrowLeft className="h-3.5 w-3.5" /></Button>
         <div className="min-w-0"><h1 className="text-xl font-bold sm:text-2xl">{id ? "Edit Quotation" : "New Quotation"}</h1><p className="text-sm text-muted-foreground">Create and manage customer quotations</p></div>
       </div>
 
