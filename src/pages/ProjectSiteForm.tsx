@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Download, Eye, FileIcon, Pencil, Trash2, X } from "lucide-react";
@@ -18,13 +18,17 @@ import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tool
 import { z } from "zod";
 
 const PROJECT_MILESTONE_ITEMS = [
-  { key: "preRepositoryCompleted", label: "Pre Repository", chartLabel: "Pre Repo", weight: 10 },
-  { key: "cablingCompleted", label: "Cabling", chartLabel: "Cabling", weight: 20 },
-  { key: "camerasInstalled", label: "Camera Install", chartLabel: "Camera", weight: 15 },
-  { key: "nvrInstalled", label: "NVR & LED Installed", chartLabel: "NVR & LED", weight: 15 },
-  { key: "osInstalled", label: "OS Installed", chartLabel: "OS", weight: 20 },
-  { key: "softwareInstalled", label: "Software Installed", chartLabel: "Software", weight: 15 },
-  { key: "systemLive", label: "System Live", chartLabel: "Live", weight: 5 },
+  { key: "preRepositoryCompleted", label: "Pre Repository", chartLabel: "Pre Repo" },
+  { key: "cablingCompleted", label: "Cat-6 Cabling", chartLabel: "Cat-6" },
+  { key: "fiberInstalled", label: "Fiber Cable", chartLabel: "Fiber" },
+  { key: "powerCableInstalled", label: "Power Cable", chartLabel: "Power" },
+  { key: "camerasInstalled", label: "Camera Install", chartLabel: "Camera" },
+  { key: "nvrInstalled", label: "NVR Installed", chartLabel: "NVR" },
+  { key: "ledInstalled", label: "LED Installed", chartLabel: "LED" },
+  { key: "upsInstalled", label: "UPS & Battery", chartLabel: "UPS" },
+  { key: "osInstalled", label: "OS Installed", chartLabel: "OS" },
+  { key: "softwareInstalled", label: "Software Installed", chartLabel: "Software" },
+  { key: "systemLive", label: "System Live", chartLabel: "Live" },
 ] as const;
 
 const PROJECT_STATUS_ITEMS = [
@@ -33,6 +37,8 @@ const PROJECT_STATUS_ITEMS = [
   { key: "projectCompleted", label: "Completed" },
 ] as const;
 
+const PROJECT_STAGE_STEPS = PROJECT_STATUS_ITEMS.length - 1;
+
 type ProjectStatusKey = (typeof PROJECT_STATUS_ITEMS)[number]["key"];
 type ProjectStatusValues = Record<ProjectStatusKey | "projectCompleted", boolean>;
 
@@ -40,8 +46,12 @@ const EMPTY_PROJECT_STATUSES: ProjectStatusValues = {
   projectNotStarted: true,
   preRepositoryCompleted: false,
   cablingCompleted: false,
+  fiberInstalled: false,
+  powerCableInstalled: false,
   camerasInstalled: false,
   nvrInstalled: false,
+  ledInstalled: false,
+  upsInstalled: false,
   osInstalled: false,
   softwareInstalled: false,
   systemLive: false,
@@ -68,8 +78,12 @@ const siteSchema = z.object({
   projectNotStarted: z.boolean().optional(),
   preRepositoryCompleted: z.boolean().optional(),
   cablingCompleted: z.boolean().optional(),
+  fiberInstalled: z.boolean().optional(),
+  powerCableInstalled: z.boolean().optional(),
   camerasInstalled: z.boolean().optional(),
   nvrInstalled: z.boolean().optional(),
+  ledInstalled: z.boolean().optional(),
+  upsInstalled: z.boolean().optional(),
   osInstalled: z.boolean().optional(),
   softwareInstalled: z.boolean().optional(),
   systemLive: z.boolean().optional(),
@@ -242,8 +256,12 @@ export default function ProjectSiteForm() {
         projectNotStarted: site.projectNotStarted ?? (!site.projectStatus || site.projectStatus === "Not Yet Started"),
         preRepositoryCompleted: site.preRepositoryCompleted ?? isLegacyComplete,
         cablingCompleted: site.cablingCompleted ?? isLegacyComplete,
+        fiberInstalled: site.fiberInstalled ?? isLegacyComplete,
+        powerCableInstalled: site.powerCableInstalled ?? isLegacyComplete,
         camerasInstalled: site.camerasInstalled ?? isLegacyComplete,
         nvrInstalled: site.nvrInstalled ?? isLegacyComplete,
+        ledInstalled: site.ledInstalled ?? isLegacyComplete,
+        upsInstalled: site.upsInstalled ?? isLegacyComplete,
         osInstalled: site.osInstalled ?? isLegacyComplete,
         softwareInstalled: site.softwareInstalled ?? isLegacyComplete,
         systemLive: site.systemLive ?? isLegacyComplete,
@@ -558,68 +576,44 @@ export default function ProjectSiteForm() {
     },
   });
 
-  const projectCompletionPercent = projectStatuses.projectNotStarted
-    ? 0
-    : PROJECT_MILESTONE_ITEMS.reduce(
-        (completion, { key, weight }) => completion + (projectStatuses[key] ? weight : 0),
-        0
-      );
+  const completedMilestoneCount = PROJECT_MILESTONE_ITEMS.filter(({ key }) => projectStatuses[key]).length;
+  const projectCompletionPercent = projectStatuses.projectCompleted
+    ? 100
+    : Math.round((completedMilestoneCount / PROJECT_STAGE_STEPS) * 100);
   const projectProgressData = [
     { status: "Start", completion: 0 },
     ...PROJECT_MILESTONE_ITEMS.map((item, index) => ({
       status: item.chartLabel,
-      completion: projectStatuses.projectNotStarted
-        ? 0
-        : PROJECT_MILESTONE_ITEMS.slice(0, index + 1).reduce(
-            (completion, milestone) => completion + (projectStatuses[milestone.key] ? milestone.weight : 0),
-            0
-          ),
+      completion: Math.round(
+        (PROJECT_MILESTONE_ITEMS.slice(0, index + 1).filter(({ key }) => projectStatuses[key]).length / PROJECT_STAGE_STEPS) * 100
+      ),
     })),
   ];
+  const selectedProjectStage: ProjectStatusKey = projectStatuses.projectCompleted
+    ? "projectCompleted"
+    : PROJECT_MILESTONE_ITEMS.filter(({ key }) => projectStatuses[key]).pop()?.key ?? "projectNotStarted";
 
-  const handleProjectStatusChange = (key: ProjectStatusKey, checked: boolean) => {
-    let updatedStatuses: ProjectStatusValues = { ...projectStatuses };
-
-    if (key === "projectCompleted") {
-      updatedStatuses = checked
-        ? {
-            projectNotStarted: false,
-            preRepositoryCompleted: true,
-            cablingCompleted: true,
-            camerasInstalled: true,
-            nvrInstalled: true,
-            osInstalled: true,
-            softwareInstalled: true,
-            systemLive: true,
-            projectCompleted: true,
-          }
-        : { ...projectStatuses, systemLive: false, projectCompleted: false, projectNotStarted: false };
-      setProjectStatus(checked ? "Complete" : "In Progress");
-      setProjectStatuses(updatedStatuses);
-      return;
-    }
-
-    if (key === "projectNotStarted") {
-      const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => projectStatuses[milestoneKey]).length;
-      if (checked || completedCount === 0) {
-        updatedStatuses = { ...EMPTY_PROJECT_STATUSES };
-        setProjectStatus("Not Yet Started");
-      } else {
-        updatedStatuses.projectNotStarted = false;
-        updatedStatuses.projectCompleted = PROJECT_MILESTONE_ITEMS.every(({ key: milestoneKey }) => updatedStatuses[milestoneKey]);
-        setProjectStatus(updatedStatuses.projectCompleted ? "Complete" : "In Progress");
-      }
-    } else {
-      updatedStatuses[key] = checked;
-      const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => updatedStatuses[milestoneKey]).length;
-      updatedStatuses.projectNotStarted = completedCount === 0;
-      updatedStatuses.projectCompleted = completedCount === PROJECT_MILESTONE_ITEMS.length;
-      setProjectStatus(
-        updatedStatuses.projectCompleted ? "Complete" : completedCount === 0 ? "Not Yet Started" : "In Progress"
-      );
-    }
+  const handleProjectStageSelect = (stageKey: ProjectStatusKey) => {
+    const milestoneKeys = PROJECT_MILESTONE_ITEMS.map(({ key }) => key);
+    const stageIndex =
+      stageKey === "projectNotStarted"
+        ? -1
+        : stageKey === "projectCompleted"
+          ? milestoneKeys.length
+          : milestoneKeys.indexOf(stageKey);
+    const updatedStatuses: ProjectStatusValues = {
+      ...EMPTY_PROJECT_STATUSES,
+      projectNotStarted: stageIndex === -1,
+      projectCompleted: stageKey === "projectCompleted",
+    };
+    milestoneKeys.forEach((key, index) => {
+      updatedStatuses[key] = index <= stageIndex;
+    });
 
     setProjectStatuses(updatedStatuses);
+    setProjectStatus(
+      stageKey === "projectNotStarted" ? "Not Yet Started" : stageKey === "projectCompleted" ? "Complete" : "In Progress"
+    );
   };
 
   const latestOwnedRemarkIndex = remarksHistory.reduce((latestIndex, remark, index) => {
@@ -1092,25 +1086,22 @@ export default function ProjectSiteForm() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="overflow-x-auto rounded-md border p-2">
-              <div className="grid min-w-[800px] grid-cols-5 gap-2">
+              <RadioGroup
+                value={selectedProjectStage}
+                onValueChange={(value) => handleProjectStageSelect(value as ProjectStatusKey)}
+                className="grid min-w-[700px] grid-cols-7 gap-2"
+              >
                 {PROJECT_STATUS_ITEMS.map(({ key, label }) => (
-                  <div
+                  <Label
                     key={key}
-                    className="flex min-h-12 items-center justify-between gap-2 rounded-md border bg-background px-2 py-1.5"
+                    htmlFor={`project-status-${key}`}
+                    className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 py-1.5 text-xs font-medium leading-tight"
                   >
-                    <Label htmlFor={`project-status-${key}`} className="cursor-pointer text-xs font-medium leading-tight">
-                      {label}
-                    </Label>
-                    <Checkbox
-                      id={`project-status-${key}`}
-                      aria-label={`${label} complete`}
-                      checked={projectStatuses[key]}
-                      onCheckedChange={(checked) => handleProjectStatusChange(key, checked === true)}
-                      className="h-3.5 w-3.5 shrink-0"
-                    />
-                  </div>
+                    <RadioGroupItem id={`project-status-${key}`} value={key} className="shrink-0" />
+                    {label}
+                  </Label>
                 ))}
-              </div>
+              </RadioGroup>
             </div>
 
             <div className="rounded-lg border bg-muted/20 p-4">

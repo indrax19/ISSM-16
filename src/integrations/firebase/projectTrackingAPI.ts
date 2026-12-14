@@ -53,8 +53,12 @@ export interface ProjectTracking {
   projectCompleted?: boolean;
   preRepositoryCompleted?: boolean;
   cablingCompleted?: boolean;
+  fiberInstalled?: boolean;
+  powerCableInstalled?: boolean;
   camerasInstalled?: boolean;
   nvrInstalled?: boolean;
+  ledInstalled?: boolean;
+  upsInstalled?: boolean;
   osInstalled?: boolean;
   softwareInstalled?: boolean;
   systemLive?: boolean;

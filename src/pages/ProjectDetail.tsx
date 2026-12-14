@@ -32,24 +32,28 @@ import { companyProfileAPI, DeploymentCertificate } from "@/integrations/firebas
 import { downloadDeploymentCertificatePDF } from "@/lib/pdfGenerator";
 import { uploadUserSignature } from "@/lib/userSignatureUpload";
 
-const PROJECT_STATUS_PROGRESS_ITEMS = [
-  { key: "preRepositoryCompleted", weight: 10 },
-  { key: "cablingCompleted", weight: 20 },
-  { key: "camerasInstalled", weight: 15 },
-  { key: "nvrInstalled", weight: 15 },
-  { key: "osInstalled", weight: 20 },
-  { key: "softwareInstalled", weight: 15 },
-  { key: "systemLive", weight: 5 },
+const PROJECT_STAGE_KEYS = [
+  "preRepositoryCompleted",
+  "cablingCompleted",
+  "fiberInstalled",
+  "powerCableInstalled",
+  "camerasInstalled",
+  "nvrInstalled",
+  "ledInstalled",
+  "upsInstalled",
+  "osInstalled",
+  "softwareInstalled",
+  "systemLive",
 ] as const;
+
+const PROJECT_STAGE_STEPS = PROJECT_STAGE_KEYS.length + 1;
 
 const getProjectCompletionPercent = (site: ProjectTracking) => {
   if (site.projectNotStarted || site.projectStatus === "Not Yet Started") return 0;
   if (site.projectCompleted || site.projectStatus === "Complete") return 100;
 
-  return PROJECT_STATUS_PROGRESS_ITEMS.reduce(
-    (completion, { key, weight }) => completion + (site[key] ? weight : 0),
-    0
-  );
+  const completedCount = PROJECT_STAGE_KEYS.filter((key) => site[key]).length;
+  return Math.round((completedCount / PROJECT_STAGE_STEPS) * 100);
 };
 
 // Helper functions to determine new-site status
