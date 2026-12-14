@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Fragment } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, Bold, Italic, List, ListOrdered, Heading2, Copy } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Bold, Italic, List, ListOrdered, Heading2, Copy, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -213,6 +213,22 @@ export default function NewQuotation() {
     setItems((current) => [...current.slice(0, index + 1), { ...current[index] }, ...current.slice(index + 1)]);
   };
 
+  const canMoveItem = (displayIndex: number, direction: -1 | 1) => {
+    const target = displayItems[displayIndex + direction];
+    return Boolean(target) && (target.item.itemType || "Hardware") === (displayItems[displayIndex].item.itemType || "Hardware");
+  };
+
+  const moveItem = (displayIndex: number, direction: -1 | 1) => {
+    if (!canMoveItem(displayIndex, direction)) return;
+    const sourceIndex = displayItems[displayIndex].index;
+    const targetIndex = displayItems[displayIndex + direction].index;
+    setItems((current) => current.map((item, itemIndex) => {
+      if (itemIndex === sourceIndex) return current[targetIndex];
+      if (itemIndex === targetIndex) return current[sourceIndex];
+      return item;
+    }));
+  };
+
   const saveQuotation = async (download = false) => {
     setSaveAttempted(true);
     if (missingFields.length) {
@@ -296,14 +312,6 @@ export default function NewQuotation() {
             <CardTitle>Quoted Items</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Add products or services and set quantity and unit price.</p>
           </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Button variant="outline" size="sm" onClick={() => setItems((current) => [...current, emptyQuotationItem("Hardware")])}>
-              <Plus className="mr-2 h-4 w-4" />Add Hardware
-            </Button>
-            <Button variant="default" size="sm" onClick={() => setItems((current) => [...current, emptyQuotationItem("Software")])}>
-              <Plus className="mr-2 h-4 w-4" />Add Services
-            </Button>
-          </div>
         </CardHeader>
         <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="space-y-3 2xl:hidden">
@@ -318,6 +326,10 @@ export default function NewQuotation() {
                       <option value="Hardware">Hardware</option>
                       <option value="Software">Services</option>
                     </select>
+                    <div className="flex items-center">
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={!canMoveItem(displayIndex, -1)} onClick={() => moveItem(displayIndex, -1)} aria-label={`Move item ${index + 1} up`} title="Move up"><ChevronUp className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={!canMoveItem(displayIndex, 1)} onClick={() => moveItem(displayIndex, 1)} aria-label={`Move item ${index + 1} down`} title="Move down"><ChevronDown className="h-4 w-4" /></Button>
+                    </div>
                   </div>
                   <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : [emptyQuotationItem()])} aria-label={`Remove item ${index + 1}`} title="Remove item"><Trash2 className="h-4 w-4" /></Button>
                 </div>
@@ -343,7 +355,7 @@ export default function NewQuotation() {
             </div>
           </div>
           <div className="hidden overflow-x-auto rounded-lg border 2xl:block">
-            <table className="w-full min-w-[1180px] border-collapse text-sm">
+            <table className="w-full min-w-[1260px] border-collapse text-sm">
               <thead className="bg-muted/60">
                 <tr className="border-b text-left">
                   <th className="w-12 px-4 py-3 font-semibold text-muted-foreground">#</th>
@@ -354,7 +366,7 @@ export default function NewQuotation() {
                   <th className="w-24 px-4 py-3 font-semibold">Tax (%)</th>
                   <th className="w-36 px-4 py-3 text-right font-semibold">Tax Amount</th>
                   <th className="w-36 px-4 py-3 text-right font-semibold">Total (PKR)</th>
-                  <th className="w-24 px-4 py-3 text-center font-semibold">Actions</th>
+                  <th className="w-36 px-4 py-3 text-center font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -384,6 +396,8 @@ export default function NewQuotation() {
                     <td className="px-4 py-3 text-right align-middle font-medium tabular-nums">{formatPKR(itemTotal(item))}</td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex justify-center gap-1">
+                        <Button type="button" variant="ghost" size="icon" disabled={!canMoveItem(displayIndex, -1)} onClick={() => moveItem(displayIndex, -1)} aria-label={`Move item ${index + 1} up`} title="Move up"><ChevronUp className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" disabled={!canMoveItem(displayIndex, 1)} onClick={() => moveItem(displayIndex, 1)} aria-label={`Move item ${index + 1} down`} title="Move down"><ChevronDown className="h-4 w-4" /></Button>
                         <Button type="button" variant="ghost" size="icon" onClick={() => duplicateItem(index)} aria-label={`Duplicate item ${index + 1}`} title="Duplicate item"><Copy className="h-4 w-4" /></Button>
                         <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : [emptyQuotationItem()])} aria-label={`Remove item ${index + 1}`} title="Remove item"><Trash2 className="h-4 w-4" /></Button>
                       </div>
@@ -412,6 +426,14 @@ export default function NewQuotation() {
                 </tr>
               </tfoot>
             </table>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button variant="outline" size="sm" onClick={() => setItems((current) => [...current, emptyQuotationItem("Hardware")])}>
+              <Plus className="mr-2 h-4 w-4" />Add Hardware
+            </Button>
+            <Button variant="default" size="sm" onClick={() => setItems((current) => [...current, emptyQuotationItem("Software")])}>
+              <Plus className="mr-2 h-4 w-4" />Add Services
+            </Button>
           </div>
         </CardContent>
       </Card>
