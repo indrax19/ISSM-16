@@ -18,13 +18,17 @@ import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tool
 import { z } from "zod";
 
 const PROJECT_MILESTONE_ITEMS = [
-  { key: "preRepositoryCompleted", label: "Pre Repository", chartLabel: "Pre Repo", weight: 10 },
-  { key: "cablingCompleted", label: "Cabling", chartLabel: "Cabling", weight: 20 },
-  { key: "camerasInstalled", label: "Camera Install", chartLabel: "Camera", weight: 15 },
-  { key: "nvrInstalled", label: "NVR & LED Installed", chartLabel: "NVR & LED", weight: 15 },
-  { key: "osInstalled", label: "OS Installed", chartLabel: "OS", weight: 20 },
-  { key: "softwareInstalled", label: "Software Installed", chartLabel: "Software", weight: 15 },
-  { key: "systemLive", label: "System Live", chartLabel: "Live", weight: 5 },
+  { key: "preRepositoryCompleted", label: "Pre Repository", chartLabel: "Pre Repo" },
+  { key: "cablingCompleted", label: "Cat-6 Cabling", chartLabel: "Cat-6" },
+  { key: "fiberInstalled", label: "Fiber Cable", chartLabel: "Fiber" },
+  { key: "powerCableInstalled", label: "Power Cable", chartLabel: "Power" },
+  { key: "camerasInstalled", label: "Camera Install", chartLabel: "Camera" },
+  { key: "nvrInstalled", label: "NVR Installed", chartLabel: "NVR" },
+  { key: "ledInstalled", label: "LED Installed", chartLabel: "LED" },
+  { key: "upsInstalled", label: "UPS & Battery", chartLabel: "UPS" },
+  { key: "osInstalled", label: "OS Installed", chartLabel: "OS" },
+  { key: "softwareInstalled", label: "Software Installed", chartLabel: "Software" },
+  { key: "systemLive", label: "System Live", chartLabel: "Live" },
 ] as const;
 
 const PROJECT_STATUS_ITEMS = [
@@ -33,6 +37,8 @@ const PROJECT_STATUS_ITEMS = [
   { key: "projectCompleted", label: "Completed" },
 ] as const;
 
+const PROJECT_STAGE_STEPS = PROJECT_STATUS_ITEMS.length - 1;
+
 type ProjectStatusKey = (typeof PROJECT_STATUS_ITEMS)[number]["key"];
 type ProjectStatusValues = Record<ProjectStatusKey | "projectCompleted", boolean>;
 
@@ -40,8 +46,12 @@ const EMPTY_PROJECT_STATUSES: ProjectStatusValues = {
   projectNotStarted: true,
   preRepositoryCompleted: false,
   cablingCompleted: false,
+  fiberInstalled: false,
+  powerCableInstalled: false,
   camerasInstalled: false,
   nvrInstalled: false,
+  ledInstalled: false,
+  upsInstalled: false,
   osInstalled: false,
   softwareInstalled: false,
   systemLive: false,
@@ -68,8 +78,12 @@ const siteSchema = z.object({
   projectNotStarted: z.boolean().optional(),
   preRepositoryCompleted: z.boolean().optional(),
   cablingCompleted: z.boolean().optional(),
+  fiberInstalled: z.boolean().optional(),
+  powerCableInstalled: z.boolean().optional(),
   camerasInstalled: z.boolean().optional(),
   nvrInstalled: z.boolean().optional(),
+  ledInstalled: z.boolean().optional(),
+  upsInstalled: z.boolean().optional(),
   osInstalled: z.boolean().optional(),
   softwareInstalled: z.boolean().optional(),
   systemLive: z.boolean().optional(),
@@ -78,6 +92,9 @@ const siteSchema = z.object({
   poNumber: z.string().trim().optional(),
   poStatus: z.string().trim().optional(),
   poDate: z.string().optional(),
+  poTotalAmount: z.number().min(0).optional(),
+  poPaidAmount: z.number().min(0).optional(),
+  poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -91,6 +108,13 @@ const siteSchema = z.object({
 
 const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
+const toAmount = (value: string) => (value === "" ? undefined : Number(value));
+const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
+  if (!total) return undefined;
+  if (paid <= 0) return "Unpaid";
+  if (paid >= total) return "Paid";
+  return "Partial";
+};
 const TIMELINE_STATUS_OPTIONS = ["Pause", "Hold by Team", "Hold by Mill", "Awaiting Confirmation", "Complete"];
 const TEAM_STATUS_OPTIONS = [
   "Scheduled",
@@ -132,6 +156,10 @@ export default function ProjectSiteForm() {
   const [poStatus, setPoStatus] = useState("Pending");
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
   const [poDate, setPoDate] = useState("");
+  const [poTotalAmount, setPoTotalAmount] = useState("");
+  const [poPaidAmount, setPoPaidAmount] = useState("");
+  const poPendingAmount = Math.max(0, (Number(poTotalAmount) || 0) - (Number(poPaidAmount) || 0));
+  const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
@@ -228,8 +256,12 @@ export default function ProjectSiteForm() {
         projectNotStarted: site.projectNotStarted ?? (!site.projectStatus || site.projectStatus === "Not Yet Started"),
         preRepositoryCompleted: site.preRepositoryCompleted ?? isLegacyComplete,
         cablingCompleted: site.cablingCompleted ?? isLegacyComplete,
+        fiberInstalled: site.fiberInstalled ?? isLegacyComplete,
+        powerCableInstalled: site.powerCableInstalled ?? isLegacyComplete,
         camerasInstalled: site.camerasInstalled ?? isLegacyComplete,
         nvrInstalled: site.nvrInstalled ?? isLegacyComplete,
+        ledInstalled: site.ledInstalled ?? isLegacyComplete,
+        upsInstalled: site.upsInstalled ?? isLegacyComplete,
         osInstalled: site.osInstalled ?? isLegacyComplete,
         softwareInstalled: site.softwareInstalled ?? isLegacyComplete,
         systemLive: site.systemLive ?? isLegacyComplete,
@@ -241,6 +273,8 @@ export default function ProjectSiteForm() {
       setPoStatus(savedPoStatus);
       setIsManualPoStatus(Boolean(savedPoStatus && !PO_STATUS_OPTIONS.includes(savedPoStatus)));
       setPoDate(site.poDate || "");
+      setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
+      setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -452,6 +486,9 @@ export default function ProjectSiteForm() {
         poNumber: poNumber || undefined,
         poStatus: poStatus as any,
         poDate,
+        poTotalAmount: toAmount(poTotalAmount),
+        poPaidAmount: toAmount(poPaidAmount),
+        poPaymentStatus: (poPaymentStatus || undefined) as any,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
@@ -539,68 +576,47 @@ export default function ProjectSiteForm() {
     },
   });
 
-  const projectCompletionPercent = projectStatuses.projectNotStarted
-    ? 0
-    : PROJECT_MILESTONE_ITEMS.reduce(
-        (completion, { key, weight }) => completion + (projectStatuses[key] ? weight : 0),
-        0
-      );
+  const completedMilestoneCount = PROJECT_MILESTONE_ITEMS.filter(({ key }) => projectStatuses[key]).length;
+  const projectCompletionPercent = projectStatuses.projectCompleted
+    ? 100
+    : Math.round((completedMilestoneCount / PROJECT_STAGE_STEPS) * 100);
   const projectProgressData = [
     { status: "Start", completion: 0 },
     ...PROJECT_MILESTONE_ITEMS.map((item, index) => ({
       status: item.chartLabel,
-      completion: projectStatuses.projectNotStarted
-        ? 0
-        : PROJECT_MILESTONE_ITEMS.slice(0, index + 1).reduce(
-            (completion, milestone) => completion + (projectStatuses[milestone.key] ? milestone.weight : 0),
-            0
-          ),
+      completion: Math.round(
+        (PROJECT_MILESTONE_ITEMS.slice(0, index + 1).filter(({ key }) => projectStatuses[key]).length / PROJECT_STAGE_STEPS) * 100
+      ),
     })),
   ];
-
   const handleProjectStatusChange = (key: ProjectStatusKey, checked: boolean) => {
-    let updatedStatuses: ProjectStatusValues = { ...projectStatuses };
-
-    if (key === "projectCompleted") {
-      updatedStatuses = checked
-        ? {
-            projectNotStarted: false,
-            preRepositoryCompleted: true,
-            cablingCompleted: true,
-            camerasInstalled: true,
-            nvrInstalled: true,
-            osInstalled: true,
-            softwareInstalled: true,
-            systemLive: true,
-            projectCompleted: true,
-          }
-        : { ...projectStatuses, systemLive: false, projectCompleted: false, projectNotStarted: false };
-      setProjectStatus(checked ? "Complete" : "In Progress");
-      setProjectStatuses(updatedStatuses);
-      return;
-    }
+    let updatedStatuses: ProjectStatusValues;
 
     if (key === "projectNotStarted") {
-      const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => projectStatuses[milestoneKey]).length;
-      if (checked || completedCount === 0) {
-        updatedStatuses = { ...EMPTY_PROJECT_STATUSES };
-        setProjectStatus("Not Yet Started");
-      } else {
-        updatedStatuses.projectNotStarted = false;
-        updatedStatuses.projectCompleted = PROJECT_MILESTONE_ITEMS.every(({ key: milestoneKey }) => updatedStatuses[milestoneKey]);
-        setProjectStatus(updatedStatuses.projectCompleted ? "Complete" : "In Progress");
-      }
+      if (!checked) return;
+      updatedStatuses = { ...EMPTY_PROJECT_STATUSES };
+    } else if (key === "projectCompleted") {
+      updatedStatuses = { ...projectStatuses };
+      PROJECT_MILESTONE_ITEMS.forEach(({ key: milestoneKey }) => {
+        updatedStatuses[milestoneKey] = checked;
+      });
     } else {
+      updatedStatuses = { ...projectStatuses };
       updatedStatuses[key] = checked;
-      const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => updatedStatuses[milestoneKey]).length;
-      updatedStatuses.projectNotStarted = completedCount === 0;
-      updatedStatuses.projectCompleted = completedCount === PROJECT_MILESTONE_ITEMS.length;
-      setProjectStatus(
-        updatedStatuses.projectCompleted ? "Complete" : completedCount === 0 ? "Not Yet Started" : "In Progress"
-      );
     }
 
+    const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => updatedStatuses[milestoneKey]).length;
+    updatedStatuses.projectNotStarted = completedCount === 0;
+    updatedStatuses.projectCompleted = completedCount === PROJECT_MILESTONE_ITEMS.length;
+
     setProjectStatuses(updatedStatuses);
+    setProjectStatus(
+      updatedStatuses.projectCompleted
+        ? "Complete"
+        : updatedStatuses.projectNotStarted
+          ? "Not Yet Started"
+          : "In Progress"
+    );
   };
 
   const latestOwnedRemarkIndex = remarksHistory.reduce((latestIndex, remark, index) => {
@@ -775,57 +791,104 @@ export default function ProjectSiteForm() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3 rounded-lg border p-4">
                 <h3 className="font-semibold text-foreground">ISSM</h3>
-                <div className="space-y-2">
-                  <Label htmlFor="poNumber">PO Number</Label>
-                  <Input
-                    id="poNumber"
-                    value={poNumber}
-                    onChange={(e) => setPoNumber(e.target.value)}
-                    placeholder="e.g. PO-2024-001"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poStatus">PO Status</Label>
-                  <Select
-                    value={isManualPoStatus ? "__manual__" : poStatus || undefined}
-                    onValueChange={(value) => {
-                      if (value === "__manual__") {
-                        setIsManualPoStatus(true);
-                        setPoStatus("");
-                      } else {
-                        setIsManualPoStatus(false);
-                        setPoStatus(value);
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="poStatus">
-                      <SelectValue placeholder="Select PO status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PO_STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="__manual__">Manual Entry</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {isManualPoStatus && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="poNumber">PO Number</Label>
                     <Input
-                      value={poStatus}
-                      onChange={(e) => setPoStatus(e.target.value)}
-                      placeholder="Enter PO status"
+                      id="poNumber"
+                      value={poNumber}
+                      onChange={(e) => setPoNumber(e.target.value)}
+                      placeholder="e.g. PO-2024-001"
                     />
-                  )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poStatus">PO Status</Label>
+                    <Select
+                      value={isManualPoStatus ? "__manual__" : poStatus || undefined}
+                      onValueChange={(value) => {
+                        if (value === "__manual__") {
+                          setIsManualPoStatus(true);
+                          setPoStatus("");
+                        } else {
+                          setIsManualPoStatus(false);
+                          setPoStatus(value);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="poStatus">
+                        <SelectValue placeholder="Select PO status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PO_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="__manual__">Manual Entry</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {isManualPoStatus && (
+                      <Input
+                        value={poStatus}
+                        onChange={(e) => setPoStatus(e.target.value)}
+                        placeholder="Enter PO status"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poDate">PO Date</Label>
+                    <Input
+                      id="poDate"
+                      type="date"
+                      value={poDate}
+                      onChange={(e) => setPoDate(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poDate">PO Date</Label>
-                  <Input
-                    id="poDate"
-                    type="date"
-                    value={poDate}
-                    onChange={(e) => setPoDate(e.target.value)}
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="poTotalAmount">Total Amount (PKR)</Label>
+                    <Input
+                      id="poTotalAmount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={poTotalAmount}
+                      onChange={(e) => setPoTotalAmount(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPaidAmount">Paid Amount (PKR)</Label>
+                    <Input
+                      id="poPaidAmount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={poPaidAmount}
+                      onChange={(e) => setPoPaidAmount(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPendingAmount">Pending Amount (PKR)</Label>
+                    <Input
+                      id="poPendingAmount"
+                      value={poPendingAmount.toFixed(2)}
+                      disabled
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPaymentStatus">Status</Label>
+                    <Input
+                      id="poPaymentStatus"
+                      value={poPaymentStatus ?? ""}
+                      placeholder="Auto"
+                      disabled
+                      className="bg-muted"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="site-document-upload">Upload Purchase Order</Label>
@@ -1026,23 +1089,21 @@ export default function ProjectSiteForm() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="overflow-x-auto rounded-md border p-2">
-              <div className="grid min-w-[800px] grid-cols-5 gap-2">
+              <div className="grid min-w-[700px] grid-cols-7 gap-2">
                 {PROJECT_STATUS_ITEMS.map(({ key, label }) => (
-                  <div
+                  <Label
                     key={key}
-                    className="flex min-h-12 items-center justify-between gap-2 rounded-md border bg-background px-2 py-1.5"
+                    htmlFor={`project-status-${key}`}
+                    className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 py-1.5 text-xs font-medium leading-tight"
                   >
-                    <Label htmlFor={`project-status-${key}`} className="cursor-pointer text-xs font-medium leading-tight">
-                      {label}
-                    </Label>
                     <Checkbox
                       id={`project-status-${key}`}
-                      aria-label={`${label} complete`}
                       checked={projectStatuses[key]}
                       onCheckedChange={(checked) => handleProjectStatusChange(key, checked === true)}
-                      className="h-3.5 w-3.5 shrink-0"
+                      className="h-3.5 w-3.5 shrink-0 rounded-full"
                     />
-                  </div>
+                    {label}
+                  </Label>
                 ))}
               </div>
             </div>

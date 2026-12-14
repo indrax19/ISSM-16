@@ -32,24 +32,28 @@ import { companyProfileAPI, DeploymentCertificate } from "@/integrations/firebas
 import { downloadDeploymentCertificatePDF } from "@/lib/pdfGenerator";
 import { uploadUserSignature } from "@/lib/userSignatureUpload";
 
-const PROJECT_STATUS_PROGRESS_ITEMS = [
-  { key: "preRepositoryCompleted", weight: 10 },
-  { key: "cablingCompleted", weight: 20 },
-  { key: "camerasInstalled", weight: 15 },
-  { key: "nvrInstalled", weight: 15 },
-  { key: "osInstalled", weight: 20 },
-  { key: "softwareInstalled", weight: 15 },
-  { key: "systemLive", weight: 5 },
+const PROJECT_STAGE_KEYS = [
+  "preRepositoryCompleted",
+  "cablingCompleted",
+  "fiberInstalled",
+  "powerCableInstalled",
+  "camerasInstalled",
+  "nvrInstalled",
+  "ledInstalled",
+  "upsInstalled",
+  "osInstalled",
+  "softwareInstalled",
+  "systemLive",
 ] as const;
+
+const PROJECT_STAGE_STEPS = PROJECT_STAGE_KEYS.length + 1;
 
 const getProjectCompletionPercent = (site: ProjectTracking) => {
   if (site.projectNotStarted || site.projectStatus === "Not Yet Started") return 0;
   if (site.projectCompleted || site.projectStatus === "Complete") return 100;
 
-  return PROJECT_STATUS_PROGRESS_ITEMS.reduce(
-    (completion, { key, weight }) => completion + (site[key] ? weight : 0),
-    0
-  );
+  const completedCount = PROJECT_STAGE_KEYS.filter((key) => site[key]).length;
+  return Math.round((completedCount / PROJECT_STAGE_STEPS) * 100);
 };
 
 // Helper functions to determine new-site status
@@ -70,6 +74,12 @@ const getUpdateStatus = (site: any, viewedIds?: Set<string>, currentUserId?: str
 
 const isRecentlyModified = (site: any, viewedIds?: Set<string>, currentUserId?: string): boolean => {
   return getUpdateStatus(site, viewedIds, currentUserId) !== null;
+};
+
+const PO_PAYMENT_STATUS_BADGE_CLASSES: Record<"Paid" | "Unpaid" | "Partial", string> = {
+  Paid: "bg-green-100 text-green-800 border-green-300",
+  Unpaid: "bg-red-100 text-red-800 border-red-300",
+  Partial: "bg-amber-100 text-amber-800 border-amber-300",
 };
 
 const getCertificateFormStorageKey = (siteId: string) => `certificate_form_${siteId}`;
@@ -719,7 +729,7 @@ export default function ProjectDetail() {
                   <TableHead className="w-32 font-semibold text-gray-700">City</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">Address</TableHead>
                   <TableHead className="w-24 font-semibold text-gray-700">Unit #</TableHead>
-                  <TableHead className="w-40 font-semibold text-gray-700">Status</TableHead>
+                  <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">POC Name</TableHead>
                   <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
@@ -755,9 +765,13 @@ export default function ProjectDetail() {
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.unitNo || "—"}</TableCell>
                         <TableCell className="py-4 whitespace-normal">
-                          <Badge className={`${getProjectStatusColor(site.projectStatus)} max-w-full whitespace-normal text-center font-medium`}>
-                            {site.projectStatus || "—"}<span className="ml-1">{getProjectCompletionPercent(site)}%</span>
-                          </Badge>
+                          {site.poPaymentStatus ? (
+                            <Badge className={`${PO_PAYMENT_STATUS_BADGE_CLASSES[site.poPaymentStatus]} font-medium`}>
+                              {site.poPaymentStatus}
+                            </Badge>
+                          ) : (
+                            <span className="text-sm text-gray-500">—</span>
+                          )}
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
                           <div className="space-y-1 text-sm">

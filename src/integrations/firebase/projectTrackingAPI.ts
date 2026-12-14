@@ -53,8 +53,12 @@ export interface ProjectTracking {
   projectCompleted?: boolean;
   preRepositoryCompleted?: boolean;
   cablingCompleted?: boolean;
+  fiberInstalled?: boolean;
+  powerCableInstalled?: boolean;
   camerasInstalled?: boolean;
   nvrInstalled?: boolean;
+  ledInstalled?: boolean;
+  upsInstalled?: boolean;
   osInstalled?: boolean;
   softwareInstalled?: boolean;
   systemLive?: boolean;
@@ -71,6 +75,9 @@ export interface ProjectTracking {
   
   // PO Date
   poDate: string;
+  poTotalAmount?: number;
+  poPaidAmount?: number;
+  poPaymentStatus?: "Paid" | "Unpaid" | "Partial";
   aviraPoStatus?: string;
   aviraPoDate?: string;
 
