@@ -1575,22 +1575,21 @@ export default function NewDeliveryChallans() {
                           min={1}
                           placeholder="Enter quantity"
                           value={quantityDrafts[index] ?? eq.quantity}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            setQuantityDrafts((prev) => ({ ...prev, [index]: raw }));
-                            const parsed = parseInt(raw, 10);
+                          onChange={(e) =>
+                            setQuantityDrafts((prev) => ({ ...prev, [index]: e.target.value }))
+                          }
+                          onBlur={(e) => {
+                            const parsed = parseInt(e.target.value, 10);
                             if (!Number.isNaN(parsed) && parsed >= 1) {
                               clearFieldError(`equipment-${index}-quantity`);
                               updateEquipment(index, "quantity", parsed);
                             }
-                          }}
-                          onBlur={() =>
                             setQuantityDrafts((prev) => {
                               const next = { ...prev };
                               delete next[index];
                               return next;
-                            })
-                          }
+                            });
+                          }}
                           className={cn("h-10", hasFieldError(`equipment-${index}-quantity`))}
                         />
                       </div>
