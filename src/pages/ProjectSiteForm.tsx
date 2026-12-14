@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Download, Eye, FileIcon, Pencil, Trash2, X } from "lucide-react";
@@ -589,30 +589,33 @@ export default function ProjectSiteForm() {
       ),
     })),
   ];
-  const selectedProjectStage: ProjectStatusKey = projectStatuses.projectCompleted
-    ? "projectCompleted"
-    : PROJECT_MILESTONE_ITEMS.filter(({ key }) => projectStatuses[key]).pop()?.key ?? "projectNotStarted";
+  const handleProjectStatusChange = (key: ProjectStatusKey, checked: boolean) => {
+    let updatedStatuses: ProjectStatusValues;
 
-  const handleProjectStageSelect = (stageKey: ProjectStatusKey) => {
-    const milestoneKeys = PROJECT_MILESTONE_ITEMS.map(({ key }) => key);
-    const stageIndex =
-      stageKey === "projectNotStarted"
-        ? -1
-        : stageKey === "projectCompleted"
-          ? milestoneKeys.length
-          : milestoneKeys.indexOf(stageKey);
-    const updatedStatuses: ProjectStatusValues = {
-      ...EMPTY_PROJECT_STATUSES,
-      projectNotStarted: stageIndex === -1,
-      projectCompleted: stageKey === "projectCompleted",
-    };
-    milestoneKeys.forEach((key, index) => {
-      updatedStatuses[key] = index <= stageIndex;
-    });
+    if (key === "projectNotStarted") {
+      if (!checked) return;
+      updatedStatuses = { ...EMPTY_PROJECT_STATUSES };
+    } else if (key === "projectCompleted") {
+      updatedStatuses = { ...projectStatuses };
+      PROJECT_MILESTONE_ITEMS.forEach(({ key: milestoneKey }) => {
+        updatedStatuses[milestoneKey] = checked;
+      });
+    } else {
+      updatedStatuses = { ...projectStatuses };
+      updatedStatuses[key] = checked;
+    }
+
+    const completedCount = PROJECT_MILESTONE_ITEMS.filter(({ key: milestoneKey }) => updatedStatuses[milestoneKey]).length;
+    updatedStatuses.projectNotStarted = completedCount === 0;
+    updatedStatuses.projectCompleted = completedCount === PROJECT_MILESTONE_ITEMS.length;
 
     setProjectStatuses(updatedStatuses);
     setProjectStatus(
-      stageKey === "projectNotStarted" ? "Not Yet Started" : stageKey === "projectCompleted" ? "Complete" : "In Progress"
+      updatedStatuses.projectCompleted
+        ? "Complete"
+        : updatedStatuses.projectNotStarted
+          ? "Not Yet Started"
+          : "In Progress"
     );
   };
 
@@ -1086,22 +1089,23 @@ export default function ProjectSiteForm() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="overflow-x-auto rounded-md border p-2">
-              <RadioGroup
-                value={selectedProjectStage}
-                onValueChange={(value) => handleProjectStageSelect(value as ProjectStatusKey)}
-                className="grid min-w-[700px] grid-cols-7 gap-2"
-              >
+              <div className="grid min-w-[700px] grid-cols-7 gap-2">
                 {PROJECT_STATUS_ITEMS.map(({ key, label }) => (
                   <Label
                     key={key}
                     htmlFor={`project-status-${key}`}
                     className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 py-1.5 text-xs font-medium leading-tight"
                   >
-                    <RadioGroupItem id={`project-status-${key}`} value={key} className="shrink-0" />
+                    <Checkbox
+                      id={`project-status-${key}`}
+                      checked={projectStatuses[key]}
+                      onCheckedChange={(checked) => handleProjectStatusChange(key, checked === true)}
+                      className="h-3.5 w-3.5 shrink-0 rounded-full"
+                    />
                     {label}
                   </Label>
                 ))}
-              </RadioGroup>
+              </div>
             </div>
 
             <div className="rounded-lg border bg-muted/20 p-4">
