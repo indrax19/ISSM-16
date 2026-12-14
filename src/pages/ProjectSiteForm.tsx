@@ -94,8 +94,13 @@ const siteSchema = z.object({
 
 const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
-const PO_PAYMENT_STATUS_OPTIONS = ["Paid", "Unpaid", "Partial"];
 const toAmount = (value: string) => (value === "" ? undefined : Number(value));
+const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
+  if (!total) return undefined;
+  if (paid <= 0) return "Unpaid";
+  if (paid >= total) return "Paid";
+  return "Partial";
+};
 const TIMELINE_STATUS_OPTIONS = ["Pause", "Hold by Team", "Hold by Mill", "Awaiting Confirmation", "Complete"];
 const TEAM_STATUS_OPTIONS = [
   "Scheduled",
@@ -139,8 +144,8 @@ export default function ProjectSiteForm() {
   const [poDate, setPoDate] = useState("");
   const [poTotalAmount, setPoTotalAmount] = useState("");
   const [poPaidAmount, setPoPaidAmount] = useState("");
-  const [poPaymentStatus, setPoPaymentStatus] = useState("");
   const poPendingAmount = Math.max(0, (Number(poTotalAmount) || 0) - (Number(poPaidAmount) || 0));
+  const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
@@ -252,7 +257,6 @@ export default function ProjectSiteForm() {
       setPoDate(site.poDate || "");
       setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
       setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
-      setPoPaymentStatus(site.poPaymentStatus || "");
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -880,18 +884,13 @@ export default function ProjectSiteForm() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="poPaymentStatus">Status</Label>
-                    <Select value={poPaymentStatus || undefined} onValueChange={setPoPaymentStatus}>
-                      <SelectTrigger id="poPaymentStatus">
-                        <SelectValue placeholder="Select payment status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PO_PAYMENT_STATUS_OPTIONS.map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Input
+                      id="poPaymentStatus"
+                      value={poPaymentStatus ?? ""}
+                      placeholder="Auto"
+                      disabled
+                      className="bg-muted"
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
