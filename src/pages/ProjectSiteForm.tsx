@@ -8,6 +8,7 @@ import { realtimeProjectTrackingAPI, realtimeParentProjectsAPI } from "@/integra
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RemarkEditor, RemarkText } from "@/components/RemarkEditor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -110,8 +111,8 @@ const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit"
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? undefined : Number(value));
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
-  if (!total) return undefined;
   if (paid <= 0) return "Unpaid";
+  if (!total) return undefined;
   if (paid >= total) return "Paid";
   return "Partial";
 };
@@ -1288,12 +1289,11 @@ export default function ProjectSiteForm() {
                   New
                 </Button>
               </div>
-              <textarea
+              <RemarkEditor
                 id="remarks"
                 value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
+                onChange={setRemarks}
                 placeholder="Enter a new remark"
-                className="w-full min-h-24 rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             {remarksHistory.length > 0 && (
@@ -1309,14 +1309,13 @@ export default function ProjectSiteForm() {
                     return (
                       <div key={`${remark.createdAt}-${index}`} className="rounded-md border bg-muted/30 p-3">
                         {isEditingRemark ? (
-                          <textarea
+                          <RemarkEditor
                             value={editingRemarkText}
-                            onChange={(event) => setEditingRemarkText(event.target.value)}
-                            className="w-full min-h-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                            aria-label="Edit remark"
+                            onChange={setEditingRemarkText}
+                            ariaLabel="Edit remark"
                           />
                         ) : (
-                          <p className="text-sm text-foreground whitespace-pre-wrap">{remark.text}</p>
+                          <RemarkText html={remark.text} className="text-sm text-foreground whitespace-pre-wrap" />
                         )}
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <p className="text-xs text-muted-foreground">

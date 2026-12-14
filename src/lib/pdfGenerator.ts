@@ -1,3 +1,4 @@
+import { stripRemarkFormatting } from "@/components/RemarkEditor";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import "@fontsource/great-vibes/latin-400.css";
@@ -1530,7 +1531,7 @@ export async function generateProjectSitePDF(site: any, profileId?: string): Pro
       doc.setTextColor(0, 0, 0);
       doc.setFont(undefined, "normal");
       doc.setFontSize(9);
-      const remarkLines = doc.splitTextToSize(String(remark.text || "—"), pageWidth - 2 * margin - 6);
+      const remarkLines = doc.splitTextToSize(String(remark.text ? stripRemarkFormatting(remark.text) : "—"), pageWidth - 2 * margin - 6);
       doc.text(remarkLines, margin + 3, yPosition);
       yPosition += remarkLines.length * 4;
       doc.setFontSize(7);

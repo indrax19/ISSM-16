@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { RemarkEditor, RemarkText } from "@/components/RemarkEditor";
 import {
   Select,
   SelectContent,
@@ -1099,9 +1100,9 @@ export default function ProjectDetail() {
             {remarksSite && getSiteRemarks(remarksSite).length ? getSiteRemarks(remarksSite).map((remark, index) => ({ remark, index })).reverse().map(({ remark, index }) => (
               <div key={`${remark.createdAt}-${index}`} className="rounded-lg border p-3">
                 {editingRemarkIndex === index ? (
-                  <Textarea value={editingRemarkText} onChange={(event) => setEditingRemarkText(event.target.value)} aria-label="Edit remark" />
+                  <RemarkEditor value={editingRemarkText} onChange={setEditingRemarkText} ariaLabel="Edit remark" />
                 ) : (
-                  <p className="whitespace-pre-wrap break-words">{remark.text}</p>
+                  <RemarkText html={remark.text} className="whitespace-pre-wrap break-words" />
                 )}
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">{remark.createdAt ? format(new Date(remark.createdAt), "MMM d, yyyy HH:mm") : ""}{remark.authorName ? ` · ${remark.authorName}` : ""}</p>
@@ -1127,7 +1128,9 @@ export default function ProjectDetail() {
           {isUserAssigned && (
             <div>
               <Label htmlFor="site-remark">Add remark</Label>
-              <Textarea id="site-remark" value={remarkText} onChange={(event) => setRemarkText(event.target.value)} placeholder="Document follow-up actions or important notes..." className="mt-2" />
+              <div className="mt-2">
+                <RemarkEditor id="site-remark" value={remarkText} onChange={setRemarkText} placeholder="Document follow-up actions or important notes..." />
+              </div>
             </div>
           )}
           <DialogFooter>
