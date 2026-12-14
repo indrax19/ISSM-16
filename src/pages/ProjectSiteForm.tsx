@@ -78,6 +78,9 @@ const siteSchema = z.object({
   poNumber: z.string().trim().optional(),
   poStatus: z.string().trim().optional(),
   poDate: z.string().optional(),
+  poTotalAmount: z.number().min(0).optional(),
+  poPaidAmount: z.number().min(0).optional(),
+  poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -91,6 +94,8 @@ const siteSchema = z.object({
 
 const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
+const PO_PAYMENT_STATUS_OPTIONS = ["Paid", "Unpaid", "Partial"];
+const toAmount = (value: string) => (value === "" ? undefined : Number(value));
 const TIMELINE_STATUS_OPTIONS = ["Pause", "Hold by Team", "Hold by Mill", "Awaiting Confirmation", "Complete"];
 const TEAM_STATUS_OPTIONS = [
   "Scheduled",
@@ -132,6 +137,10 @@ export default function ProjectSiteForm() {
   const [poStatus, setPoStatus] = useState("Pending");
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
   const [poDate, setPoDate] = useState("");
+  const [poTotalAmount, setPoTotalAmount] = useState("");
+  const [poPaidAmount, setPoPaidAmount] = useState("");
+  const [poPaymentStatus, setPoPaymentStatus] = useState("");
+  const poPendingAmount = Math.max(0, (Number(poTotalAmount) || 0) - (Number(poPaidAmount) || 0));
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
@@ -241,6 +250,9 @@ export default function ProjectSiteForm() {
       setPoStatus(savedPoStatus);
       setIsManualPoStatus(Boolean(savedPoStatus && !PO_STATUS_OPTIONS.includes(savedPoStatus)));
       setPoDate(site.poDate || "");
+      setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
+      setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
+      setPoPaymentStatus(site.poPaymentStatus || "");
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -452,6 +464,9 @@ export default function ProjectSiteForm() {
         poNumber: poNumber || undefined,
         poStatus: poStatus as any,
         poDate,
+        poTotalAmount: toAmount(poTotalAmount),
+        poPaidAmount: toAmount(poPaidAmount),
+        poPaymentStatus: (poPaymentStatus || undefined) as any,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
@@ -775,57 +790,109 @@ export default function ProjectSiteForm() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3 rounded-lg border p-4">
                 <h3 className="font-semibold text-foreground">ISSM</h3>
-                <div className="space-y-2">
-                  <Label htmlFor="poNumber">PO Number</Label>
-                  <Input
-                    id="poNumber"
-                    value={poNumber}
-                    onChange={(e) => setPoNumber(e.target.value)}
-                    placeholder="e.g. PO-2024-001"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poStatus">PO Status</Label>
-                  <Select
-                    value={isManualPoStatus ? "__manual__" : poStatus || undefined}
-                    onValueChange={(value) => {
-                      if (value === "__manual__") {
-                        setIsManualPoStatus(true);
-                        setPoStatus("");
-                      } else {
-                        setIsManualPoStatus(false);
-                        setPoStatus(value);
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="poStatus">
-                      <SelectValue placeholder="Select PO status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PO_STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="__manual__">Manual Entry</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {isManualPoStatus && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="poNumber">PO Number</Label>
                     <Input
-                      value={poStatus}
-                      onChange={(e) => setPoStatus(e.target.value)}
-                      placeholder="Enter PO status"
+                      id="poNumber"
+                      value={poNumber}
+                      onChange={(e) => setPoNumber(e.target.value)}
+                      placeholder="e.g. PO-2024-001"
                     />
-                  )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poStatus">PO Status</Label>
+                    <Select
+                      value={isManualPoStatus ? "__manual__" : poStatus || undefined}
+                      onValueChange={(value) => {
+                        if (value === "__manual__") {
+                          setIsManualPoStatus(true);
+                          setPoStatus("");
+                        } else {
+                          setIsManualPoStatus(false);
+                          setPoStatus(value);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="poStatus">
+                        <SelectValue placeholder="Select PO status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PO_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="__manual__">Manual Entry</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {isManualPoStatus && (
+                      <Input
+                        value={poStatus}
+                        onChange={(e) => setPoStatus(e.target.value)}
+                        placeholder="Enter PO status"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poDate">PO Date</Label>
+                    <Input
+                      id="poDate"
+                      type="date"
+                      value={poDate}
+                      onChange={(e) => setPoDate(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poDate">PO Date</Label>
-                  <Input
-                    id="poDate"
-                    type="date"
-                    value={poDate}
-                    onChange={(e) => setPoDate(e.target.value)}
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="poTotalAmount">Total Amount (PKR)</Label>
+                    <Input
+                      id="poTotalAmount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={poTotalAmount}
+                      onChange={(e) => setPoTotalAmount(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPaidAmount">Paid Amount (PKR)</Label>
+                    <Input
+                      id="poPaidAmount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={poPaidAmount}
+                      onChange={(e) => setPoPaidAmount(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPendingAmount">Pending Amount (PKR)</Label>
+                    <Input
+                      id="poPendingAmount"
+                      value={poPendingAmount.toFixed(2)}
+                      disabled
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="poPaymentStatus">Status</Label>
+                    <Select value={poPaymentStatus || undefined} onValueChange={setPoPaymentStatus}>
+                      <SelectTrigger id="poPaymentStatus">
+                        <SelectValue placeholder="Select payment status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PO_PAYMENT_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="site-document-upload">Upload Purchase Order</Label>
