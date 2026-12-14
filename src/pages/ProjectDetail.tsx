@@ -72,6 +72,12 @@ const isRecentlyModified = (site: any, viewedIds?: Set<string>, currentUserId?: 
   return getUpdateStatus(site, viewedIds, currentUserId) !== null;
 };
 
+const PO_PAYMENT_STATUS_BADGE_CLASSES: Record<"Paid" | "Unpaid" | "Partial", string> = {
+  Paid: "bg-green-100 text-green-800 border-green-300",
+  Unpaid: "bg-red-100 text-red-800 border-red-300",
+  Partial: "bg-amber-100 text-amber-800 border-amber-300",
+};
+
 const getCertificateFormStorageKey = (siteId: string) => `certificate_form_${siteId}`;
 
 const loadCertificateFormData = (siteId: string) => {
@@ -719,7 +725,7 @@ export default function ProjectDetail() {
                   <TableHead className="w-32 font-semibold text-gray-700">City</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">Address</TableHead>
                   <TableHead className="w-24 font-semibold text-gray-700">Unit #</TableHead>
-                  <TableHead className="w-40 font-semibold text-gray-700">Status</TableHead>
+                  <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">POC Name</TableHead>
                   <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
@@ -755,9 +761,13 @@ export default function ProjectDetail() {
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.unitNo || "—"}</TableCell>
                         <TableCell className="py-4 whitespace-normal">
-                          <Badge className={`${getProjectStatusColor(site.projectStatus)} max-w-full whitespace-normal text-center font-medium`}>
-                            {site.projectStatus || "—"}<span className="ml-1">{getProjectCompletionPercent(site)}%</span>
-                          </Badge>
+                          {site.poPaymentStatus ? (
+                            <Badge className={`${PO_PAYMENT_STATUS_BADGE_CLASSES[site.poPaymentStatus]} font-medium`}>
+                              {site.poPaymentStatus}
+                            </Badge>
+                          ) : (
+                            <span className="text-sm text-gray-500">—</span>
+                          )}
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
                           <div className="space-y-1 text-sm">
