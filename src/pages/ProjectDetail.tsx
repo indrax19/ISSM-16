@@ -57,6 +57,12 @@ const getProjectCompletionPercent = (site: ProjectTracking) => {
   return Math.round((completedCount / PROJECT_STAGE_STEPS) * 100);
 };
 
+const getPaymentPercent = (site: ProjectTracking) => {
+  const total = Number(site.poTotalAmount) || 0;
+  if (total <= 0) return 0;
+  return Math.round(((Number(site.poPaidAmount) || 0) / total) * 100);
+};
+
 // Helper functions to determine new-site status
 const getUpdateStatus = (site: any, viewedIds?: Set<string>, currentUserId?: string): "new" | null => {
   if (!site.created_at || !site.updated_at) return null;
@@ -769,7 +775,7 @@ export default function ProjectDetail() {
                         <TableCell className="py-4 whitespace-normal">
                           {site.poPaymentStatus ? (
                             <Badge className={`${PO_PAYMENT_STATUS_BADGE_CLASSES[site.poPaymentStatus]} font-medium`}>
-                              {site.poPaymentStatus}
+                              {site.poPaymentStatus}<span className="ml-1">{getPaymentPercent(site)}%</span>
                             </Badge>
                           ) : (
                             <span className="text-sm text-gray-500">—</span>
