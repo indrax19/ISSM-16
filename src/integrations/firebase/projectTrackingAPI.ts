@@ -230,6 +230,7 @@ export const projectTrackingAPI = {
 
       const now = new Date().toISOString();
       const data = removeUndefined({
+        poPaymentStatus: "Unpaid" as const,
         ...projectData,
         projectDurationDays: durationDays > 0 ? durationDays : 0,
         created_at: now,
