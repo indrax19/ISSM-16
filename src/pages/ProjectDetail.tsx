@@ -57,6 +57,12 @@ const getProjectCompletionPercent = (site: ProjectTracking) => {
   return Math.round((completedCount / PROJECT_STAGE_STEPS) * 100);
 };
 
+const getPaymentPercent = (site: ProjectTracking) => {
+  const total = Number(site.poTotalAmount) || 0;
+  if (total <= 0) return 0;
+  return Math.round(((Number(site.poPaidAmount) || 0) / total) * 100);
+};
+
 // Helper functions to determine new-site status
 const getUpdateStatus = (site: any, viewedIds?: Set<string>, currentUserId?: string): "new" | null => {
   if (!site.created_at || !site.updated_at) return null;
@@ -722,7 +728,7 @@ export default function ProjectDetail() {
 
           {/* Desktop Table View */}
           <div className="hidden md:block overflow-x-auto border border-gray-200 rounded-lg shadow-sm">
-            <Table className="min-w-[1440px] table-fixed">
+            <Table className="min-w-[1620px] table-fixed">
               <TableHeader className="bg-gray-50 border-b-2 border-gray-200">
                 <TableRow className="hover:bg-gray-50">
                   <TableHead className="w-16 font-semibold text-gray-700 h-12">Sr.</TableHead>
@@ -731,6 +737,7 @@ export default function ProjectDetail() {
                   <TableHead className="w-64 font-semibold text-gray-700">Address</TableHead>
                   <TableHead className="w-24 font-semibold text-gray-700">Unit #</TableHead>
                   <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
+                  <TableHead className="w-44 font-semibold text-gray-700">Project Status</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">POC Name</TableHead>
                   <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
@@ -768,11 +775,16 @@ export default function ProjectDetail() {
                         <TableCell className="py-4 whitespace-normal">
                           {site.poPaymentStatus ? (
                             <Badge className={`${PO_PAYMENT_STATUS_BADGE_CLASSES[site.poPaymentStatus]} font-medium`}>
-                              {site.poPaymentStatus}
+                              {site.poPaymentStatus}<span className="ml-1">{getPaymentPercent(site)}%</span>
                             </Badge>
                           ) : (
                             <span className="text-sm text-gray-500">—</span>
                           )}
+                        </TableCell>
+                        <TableCell className="py-4 whitespace-normal">
+                          <Badge className={`${getProjectStatusColor(site.projectStatus)} font-medium`}>
+                            {site.projectStatus || "—"}<span className="ml-1">{getProjectCompletionPercent(site)}%</span>
+                          </Badge>
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
                           <div className="space-y-1 text-sm">
@@ -782,20 +794,15 @@ export default function ProjectDetail() {
                           </div>
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
-                          {(() => {
-                            const remarks = getSiteRemarks(site);
-                            return (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-                                onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
-                              >
-                                <MessageSquarePlus className="h-4 w-4" />
-                                {remarks.length ? `${remarks.length} remark${remarks.length === 1 ? "" : "s"}` : "Add remark"}
-                              </Button>
-                            );
-                          })()}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                            onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
+                          >
+                            <MessageSquarePlus className="h-4 w-4" />
+                            Remarks
+                          </Button>
                         </TableCell>
                         <TableCell className="text-sm text-gray-600 py-4 whitespace-normal break-words">
                           {site.updated_at ? format(new Date(site.updated_at), "MMM d, yyyy HH:mm") : "—"}

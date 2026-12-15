@@ -30,6 +30,7 @@ export interface ProjectTracking {
   city: string;
   district: string;
   address?: string;
+  coordinates?: string;
   state?: string;
   cityDistrict?: string;
   unitNo?: string;
@@ -75,9 +76,9 @@ export interface ProjectTracking {
   
   // PO Date
   poDate: string;
-  poTotalAmount?: number;
-  poPaidAmount?: number;
-  poPaymentStatus?: "Paid" | "Unpaid" | "Partial";
+  poTotalAmount?: number | null;
+  poPaidAmount?: number | null;
+  poPaymentStatus?: "Paid" | "Unpaid" | "Partial" | null;
   aviraPoStatus?: string;
   aviraPoDate?: string;
 
@@ -229,6 +230,7 @@ export const projectTrackingAPI = {
 
       const now = new Date().toISOString();
       const data = removeUndefined({
+        poPaymentStatus: "Unpaid" as const,
         ...projectData,
         projectDurationDays: durationDays > 0 ? durationDays : 0,
         created_at: now,
