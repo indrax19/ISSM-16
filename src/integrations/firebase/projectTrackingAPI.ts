@@ -30,6 +30,7 @@ export interface ProjectTracking {
   city: string;
   district: string;
   address?: string;
+  coordinates?: string;
   state?: string;
   cityDistrict?: string;
   unitNo?: string;

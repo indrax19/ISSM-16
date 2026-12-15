@@ -65,6 +65,7 @@ const siteSchema = z.object({
   city: z.string().trim().min(1, "City is required"),
   district: z.string().trim().optional(),
   address: z.string().trim().optional(),
+  coordinates: z.string().trim().optional(),
   state: z.string().trim().optional(),
   unitNo: z.string().trim().optional(),
   pocProjectName: z.string().trim().optional(),
@@ -141,6 +142,7 @@ export default function ProjectSiteForm() {
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
+  const [coordinates, setCoordinates] = useState("");
   const [state, setState] = useState("");
   const [unitNo, setUnitNo] = useState("");
   const [pocProjectName, setPocProjectName] = useState("");
@@ -246,6 +248,7 @@ export default function ProjectSiteForm() {
       setCity(site.city || "");
       setDistrict(site.district || "");
       setAddress(site.address || "");
+      setCoordinates(site.coordinates || "");
       setState(site.state || "");
       setUnitNo(site.unitNo || "");
       setPocProjectName(site.pocProjectName || site.pocName || "");
@@ -476,6 +479,7 @@ export default function ProjectSiteForm() {
         city,
         district,
         address: address || undefined,
+        coordinates: coordinates || undefined,
         state: state || undefined,
         unitNo: unitNo || undefined,
         pocProjectName,
@@ -713,14 +717,25 @@ export default function ProjectSiteForm() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="address">Address (optional)</Label>
-                <Input
-                  id="address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="e.g. 123 Industrial Area, Main Road"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="address">Address (optional)</Label>
+                  <Input
+                    id="address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="e.g. 123 Industrial Area, Main Road"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="coordinates">Coordinates (optional)</Label>
+                  <Input
+                    id="coordinates"
+                    value={coordinates}
+                    onChange={(e) => setCoordinates(e.target.value)}
+                    placeholder="e.g. 31.1158, 74.2221"
+                  />
+                </div>
               </div>
             </div>
           </CardContent>
