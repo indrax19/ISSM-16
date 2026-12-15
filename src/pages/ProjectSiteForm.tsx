@@ -12,6 +12,7 @@ import { RemarkEditor, RemarkText } from "@/components/RemarkEditor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Download, Eye, FileIcon, Pencil, Trash2, X } from "lucide-react";
@@ -110,6 +111,7 @@ const siteSchema = z.object({
 const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? undefined : Number(value));
+const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
   if (paid <= 0) return "Unpaid";
   if (!total) return undefined;
@@ -159,8 +161,12 @@ export default function ProjectSiteForm() {
   const [poDate, setPoDate] = useState("");
   const [poTotalAmount, setPoTotalAmount] = useState("");
   const [poPaidAmount, setPoPaidAmount] = useState("");
-  const poPendingAmount = Math.max(0, (Number(poTotalAmount) || 0) - (Number(poPaidAmount) || 0));
   const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
+  const selectedPaymentPercent =
+    PAYMENT_PERCENT_OPTIONS.find(
+      (percent) =>
+        Math.abs((Number(poTotalAmount) || 0) * (percent / 100) - (Number(poPaidAmount) || 0)) < 0.005,
+    )?.toString() ?? "";
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
@@ -860,25 +866,23 @@ export default function ProjectSiteForm() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="poPaidAmount">Paid Amount (PKR)</Label>
-                    <Input
-                      id="poPaidAmount"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={poPaidAmount}
-                      onChange={(e) => setPoPaidAmount(e.target.value)}
-                      placeholder="0.00"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="poPendingAmount">Pending Amount (PKR)</Label>
-                    <Input
-                      id="poPendingAmount"
-                      value={poPendingAmount.toFixed(2)}
-                      disabled
-                      className="bg-muted"
-                    />
+                    <Label>Payment (%)</Label>
+                    <RadioGroup
+                      value={selectedPaymentPercent}
+                      onValueChange={(value) =>
+                        setPoPaidAmount((((Number(poTotalAmount) || 0) * Number(value)) / 100).toFixed(2))
+                      }
+                      className="flex flex-wrap gap-4 pt-2"
+                    >
+                      {PAYMENT_PERCENT_OPTIONS.map((percent) => (
+                        <div key={percent} className="flex items-center gap-2">
+                          <RadioGroupItem value={String(percent)} id={`poPaidPercent-${percent}`} />
+                          <Label htmlFor={`poPaidPercent-${percent}`} className="font-normal">
+                            {percent}%
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="poPaymentStatus">Status</Label>
