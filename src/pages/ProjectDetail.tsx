@@ -722,7 +722,7 @@ export default function ProjectDetail() {
 
           {/* Desktop Table View */}
           <div className="hidden md:block overflow-x-auto border border-gray-200 rounded-lg shadow-sm">
-            <Table className="min-w-[1440px] table-fixed">
+            <Table className="min-w-[1620px] table-fixed">
               <TableHeader className="bg-gray-50 border-b-2 border-gray-200">
                 <TableRow className="hover:bg-gray-50">
                   <TableHead className="w-16 font-semibold text-gray-700 h-12">Sr.</TableHead>
@@ -731,6 +731,7 @@ export default function ProjectDetail() {
                   <TableHead className="w-64 font-semibold text-gray-700">Address</TableHead>
                   <TableHead className="w-24 font-semibold text-gray-700">Unit #</TableHead>
                   <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
+                  <TableHead className="w-44 font-semibold text-gray-700">Project Status</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">POC Name</TableHead>
                   <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
@@ -773,6 +774,11 @@ export default function ProjectDetail() {
                           ) : (
                             <span className="text-sm text-gray-500">—</span>
                           )}
+                        </TableCell>
+                        <TableCell className="py-4 whitespace-normal">
+                          <Badge className={`${getProjectStatusColor(site.projectStatus)} font-medium`}>
+                            {site.projectStatus || "—"}<span className="ml-1">{getProjectCompletionPercent(site)}%</span>
+                          </Badge>
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
                           <div className="space-y-1 text-sm">
