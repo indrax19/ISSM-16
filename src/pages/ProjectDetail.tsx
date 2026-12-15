@@ -788,20 +788,15 @@ export default function ProjectDetail() {
                           </div>
                         </TableCell>
                         <TableCell className="py-4 whitespace-normal break-words">
-                          {(() => {
-                            const remarks = getSiteRemarks(site);
-                            return (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-                                onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
-                              >
-                                <MessageSquarePlus className="h-4 w-4" />
-                                {remarks.length ? `${remarks.length} remark${remarks.length === 1 ? "" : "s"}` : "Add remark"}
-                              </Button>
-                            );
-                          })()}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                            onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
+                          >
+                            <MessageSquarePlus className="h-4 w-4" />
+                            Remarks
+                          </Button>
                         </TableCell>
                         <TableCell className="text-sm text-gray-600 py-4 whitespace-normal break-words">
                           {site.updated_at ? format(new Date(site.updated_at), "MMM d, yyyy HH:mm") : "—"}
