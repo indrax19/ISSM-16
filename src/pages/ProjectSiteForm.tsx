@@ -95,9 +95,9 @@ const siteSchema = z.object({
   poNumber: z.string().trim().optional(),
   poStatus: z.string().trim().optional(),
   poDate: z.string().optional(),
-  poTotalAmount: z.number().min(0).optional(),
-  poPaidAmount: z.number().min(0).optional(),
-  poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).optional(),
+  poTotalAmount: z.number().min(0).nullable().optional(),
+  poPaidAmount: z.number().min(0).nullable().optional(),
+  poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).nullable().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -111,7 +111,7 @@ const siteSchema = z.object({
 
 const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
-const toAmount = (value: string) => (value === "" ? undefined : Number(value));
+const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
   if (paid <= 0) return "Unpaid";
@@ -499,7 +499,7 @@ export default function ProjectSiteForm() {
         poDate,
         poTotalAmount: toAmount(poTotalAmount),
         poPaidAmount: toAmount(poPaidAmount),
-        poPaymentStatus: (poPaymentStatus || undefined) as any,
+        poPaymentStatus: poPaymentStatus ?? null,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
