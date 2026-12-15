@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Package, FolderOpen } from "lucide-react";
+import { FolderOpen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { inventoryItemsAPI, inventoryTransactionsAPI } from "@/integrations/firebase/firestore";
 import type { Category, SubCategory, InventoryItem } from "@/integrations/firebase/firestore";
 
 interface SearchResult {
@@ -34,7 +40,42 @@ export function PaginatedSearchResults({
   itemsPerPage = RESULTS_PER_PAGE,
 }: PaginatedSearchResultsProps) {
   const navigate = useNavigate();
+  const { appUser } = useAuth();
   const [currentPage, setCurrentPage] = useState(1);
+  const [revertTarget, setRevertTarget] = useState<SearchResult | null>(null);
+  const [revertNotes, setRevertNotes] = useState("");
+  const [reverting, setReverting] = useState(false);
+  const [revertedIds, setRevertedIds] = useState<Set<string>>(new Set());
+
+  const openItem = (result: SearchResult) => {
+    if (result.subcategory_id) {
+      navigate(`/subcategories/${result.subcategory_id}?serial=${encodeURIComponent(result.serial_number || "")}`);
+    } else if (result.category_id) {
+      navigate(`/categories/${result.category_id}`);
+    }
+  };
+
+  const confirmRevert = async () => {
+    if (!revertTarget) return;
+    setReverting(true);
+    try {
+      await inventoryItemsAPI.update(revertTarget.id, { status: "in" });
+      await inventoryTransactionsAPI.create({
+        item_id: revertTarget.id,
+        type: "revert",
+        created_by: appUser?.fullName || appUser?.email || "Unknown User",
+        notes: revertNotes || "Item reverted to stock",
+      });
+      setRevertedIds((prev) => new Set(prev).add(revertTarget.id));
+      toast.success("Item reverted to stock");
+      setRevertTarget(null);
+      setRevertNotes("");
+    } catch {
+      toast.error("Failed to revert item");
+    } finally {
+      setReverting(false);
+    }
+  };
 
   const paginatedResults = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -51,11 +92,13 @@ export function PaginatedSearchResults({
           <div
             key={result.id}
             className={`rounded-lg border p-3 sm:p-4 hover:bg-muted/50 transition-colors ${
-              result.type === "category" ? "bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800 cursor-pointer" : ""
+              result.type === "category" ? "bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800 cursor-pointer" : "cursor-pointer"
             }`}
             onClick={() => {
               if (result.type === "category") {
                 navigate(`/categories/${result.id}`);
+              } else {
+                openItem(result);
               }
             }}
           >
@@ -119,8 +162,8 @@ export function PaginatedSearchResults({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-xs sm:text-sm border-t pt-2 sm:pt-3">
                     <div>
                       <p className="text-xs font-medium text-muted-foreground mb-1">Status</p>
-                      <p className={`font-semibold ${result.status === "in" ? "text-success" : "text-destructive"}`}>
-                        {result.status === "in" ? "In Stock" : "Issued"}
+                      <p className={`font-semibold ${result.status === "in" || revertedIds.has(result.id) ? "text-success" : "text-destructive"}`}>
+                        {result.status === "in" || revertedIds.has(result.id) ? "In Stock" : "Issued"}
                       </p>
                     </div>
                     <div>
@@ -128,12 +171,58 @@ export function PaginatedSearchResults({
                       <p className="text-foreground truncate">{result.owner || "—"}</p>
                     </div>
                   </div>
+
+                  {result.status !== "in" && !revertedIds.has(result.id) && (
+                    <div className="border-t pt-2 sm:pt-3 space-y-2 text-xs sm:text-sm">
+                      <div className="rounded-md bg-destructive/10 border border-destructive/20 p-2">
+                        <p className="text-xs font-medium text-muted-foreground mb-1">Issue Details</p>
+                        <p className="text-foreground">Issued to: {result.recipient_name || result.owner || "—"}</p>
+                        {result.notes && <p className="text-muted-foreground">Notes: {result.notes}</p>}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2 text-green-600 hover:text-green-700"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRevertTarget(result);
+                        }}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Revert Item
+                      </Button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
           </div>
         ))}
       </div>
+
+      <Dialog open={!!revertTarget} onOpenChange={(o) => !o && setRevertTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Revert Item to Stock</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Serial: {revertTarget?.serial_number}</p>
+            <Label className="font-semibold">Revert Reason</Label>
+            <Input
+              value={revertNotes}
+              onChange={(e) => setRevertNotes(e.target.value)}
+              placeholder="Why is this item being reverted?"
+              maxLength={500}
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setRevertTarget(null)}>Cancel</Button>
+            <Button onClick={confirmRevert} disabled={reverting} className="bg-green-600 hover:bg-green-700">
+              {reverting ? "Reverting..." : "Revert to Stock"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Pagination controls */}
       {totalPages > 1 && (
