@@ -98,6 +98,8 @@ const siteSchema = z.object({
   poTotalAmount: z.number().min(0).nullable().optional(),
   poPaidAmount: z.number().min(0).nullable().optional(),
   poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).nullable().optional(),
+  poCategory: z.string().trim().optional(),
+  poCustomerName: z.string().trim().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -287,6 +289,8 @@ export default function ProjectSiteForm() {
       setPoDate(site.poDate || "");
       setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
       setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
+      setPoCategory(site.poCategory || "");
+      setPoCustomerField(site.poCustomerName || "");
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -502,6 +506,8 @@ export default function ProjectSiteForm() {
         poTotalAmount: toAmount(poTotalAmount),
         poPaidAmount: toAmount(poPaidAmount),
         poPaymentStatus: poPaymentStatus ?? null,
+        poCategory,
+        poCustomerName: poCustomerField,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
@@ -893,7 +899,7 @@ export default function ProjectSiteForm() {
                       placeholder="Enter customer"
                     />
                   </div>
-                  <Button type="button" variant="outline">
+                  <Button type="submit" disabled={saveMutation.isPending}>
                     Processed for Deployment
                   </Button>
                 </div>
