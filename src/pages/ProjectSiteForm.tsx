@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { RemarkEditor, RemarkText } from "@/components/RemarkEditor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -98,6 +99,9 @@ const siteSchema = z.object({
   poTotalAmount: z.number().min(0).nullable().optional(),
   poPaidAmount: z.number().min(0).nullable().optional(),
   poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).nullable().optional(),
+  poCategories: z.array(z.string()).optional(),
+  poCustomerName: z.string().trim().optional(),
+  poProcessedForDeployment: z.boolean().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -113,6 +117,8 @@ const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit"
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
+const PO_CATEGORY_OPTIONS = ["Hardware", "Software", "SLA", "Deployment"];
+const PO_PERCENT_PER_CATEGORY = 25;
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
   if (paid <= 0) return "Unpaid";
   if (!total) return undefined;
@@ -162,6 +168,9 @@ export default function ProjectSiteForm() {
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
   const [poDate, setPoDate] = useState("");
   const [poTotalAmount, setPoTotalAmount] = useState("");
+  const [poCategories, setPoCategories] = useState<string[]>([]);
+  const [poCustomerField, setPoCustomerField] = useState("");
+  const [poProcessedForDeployment, setPoProcessedForDeployment] = useState(false);
   const [poPaidAmount, setPoPaidAmount] = useState("");
   const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
   const selectedPaymentPercent =
@@ -285,6 +294,9 @@ export default function ProjectSiteForm() {
       setPoDate(site.poDate || "");
       setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
       setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
+      setPoCategories(site.poCategories ?? []);
+      setPoCustomerField(site.poCustomerName || "");
+      setPoProcessedForDeployment(site.poProcessedForDeployment ?? false);
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -500,6 +512,9 @@ export default function ProjectSiteForm() {
         poTotalAmount: toAmount(poTotalAmount),
         poPaidAmount: toAmount(poPaidAmount),
         poPaymentStatus: poPaymentStatus ?? null,
+        poCategories,
+        poCustomerName: poCustomerField,
+        poProcessedForDeployment,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
@@ -867,7 +882,56 @@ export default function ProjectSiteForm() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-foreground">Payment Status</h3>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border p-3">
+                    {PO_CATEGORY_OPTIONS.map((option) => (
+                      <div key={option} className="flex items-center gap-2">
+                        <Checkbox
+                          id={`poCategory-${option}`}
+                          checked={poCategories.includes(option)}
+                          onCheckedChange={(checked) =>
+                            setPoCategories((prev) =>
+                              checked === true
+                                ? [...prev.filter((c) => c !== option), option]
+                                : prev.filter((c) => c !== option),
+                            )
+                          }
+                        />
+                        <Label htmlFor={`poCategory-${option}`} className="font-normal">
+                          {option}
+                        </Label>
+                      </div>
+                    ))}
+                    <span className="ml-auto font-semibold">
+                      {poCategories.length * PO_PERCENT_PER_CATEGORY}%
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="flex-1 space-y-2">
+                      <Label htmlFor="poCustomerField">Custom Entry</Label>
+                      <Textarea
+                        id="poCustomerField"
+                        rows={2}
+                        value={poCustomerField}
+                        onChange={(e) => setPoCustomerField(e.target.value)}
+                        placeholder="Enter custom entry"
+                        className="whitespace-pre-wrap break-words"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 pb-2">
+                      <Checkbox
+                        id="poProcessedForDeployment"
+                        checked={poProcessedForDeployment}
+                        onCheckedChange={(checked) => setPoProcessedForDeployment(checked === true)}
+                      />
+                      <Label htmlFor="poProcessedForDeployment" className="font-normal">
+                        Processed for Deployment
+                      </Label>
+                    </div>
+                  </div>
+                </div>
+                <div className="hidden">
                   <div className="space-y-2">
                     <Label htmlFor="poTotalAmount">Total Amount (PKR)</Label>
                     <Input
@@ -978,7 +1042,7 @@ export default function ProjectSiteForm() {
                 </div>
               </div>
               <div className="space-y-3 rounded-lg border p-4">
-                <h3 className="font-semibold text-foreground">Avira Technologies</h3>
+                <h3 className="font-semibold text-foreground">Deployment Team</h3>
                 <div className="space-y-2">
                   <Label htmlFor="aviraPoStatus">PO Status</Label>
                   <Select

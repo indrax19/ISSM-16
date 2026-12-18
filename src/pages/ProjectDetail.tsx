@@ -57,11 +57,7 @@ const getProjectCompletionPercent = (site: ProjectTracking) => {
   return Math.round((completedCount / PROJECT_STAGE_STEPS) * 100);
 };
 
-const getPaymentPercent = (site: ProjectTracking) => {
-  const total = Number(site.poTotalAmount) || 0;
-  if (total <= 0) return 0;
-  return Math.round(((Number(site.poPaidAmount) || 0) / total) * 100);
-};
+const PO_PERCENT_PER_CATEGORY = 25;
 
 // Helper functions to determine new-site status
 const getUpdateStatus = (site: any, viewedIds?: Set<string>, currentUserId?: string): "new" | null => {
@@ -81,12 +77,6 @@ const getUpdateStatus = (site: any, viewedIds?: Set<string>, currentUserId?: str
 
 const isRecentlyModified = (site: any, viewedIds?: Set<string>, currentUserId?: string): boolean => {
   return getUpdateStatus(site, viewedIds, currentUserId) !== null;
-};
-
-const PO_PAYMENT_STATUS_BADGE_CLASSES: Record<"Paid" | "Unpaid" | "Partial", string> = {
-  Paid: "bg-green-100 text-green-800 border-green-300",
-  Unpaid: "bg-red-100 text-red-800 border-red-300",
-  Partial: "bg-amber-100 text-amber-800 border-amber-300",
 };
 
 const getCertificateFormStorageKey = (siteId: string) => `certificate_form_${siteId}`;
@@ -773,9 +763,10 @@ export default function ProjectDetail() {
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.unitNo || "—"}</TableCell>
                         <TableCell className="py-4 whitespace-normal">
-                          {site.poPaymentStatus ? (
-                            <Badge className={`${PO_PAYMENT_STATUS_BADGE_CLASSES[site.poPaymentStatus]} font-medium`}>
-                              {site.poPaymentStatus}<span className="ml-1">{getPaymentPercent(site)}%</span>
+                          {site.poCategories && site.poCategories.length > 0 ? (
+                            <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-medium">
+                              {site.poCategories.join(", ")}
+                              <span className="ml-1">{site.poCategories.length * PO_PERCENT_PER_CATEGORY}%</span>
                             </Badge>
                           ) : (
                             <span className="text-sm text-gray-500">—</span>

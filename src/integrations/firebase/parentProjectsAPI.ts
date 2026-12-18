@@ -18,7 +18,7 @@ export interface ParentProject {
   id?: string;
   name: string;
   description?: string;
-  projectType?: "ISSM" | "Obsidian";
+  projectType?: string;
   assignedUsers?: string[]; // Array of user IDs who can view/edit this project
   projectIconUrl?: string;
   module?: "project-tracking" | "outreach";
