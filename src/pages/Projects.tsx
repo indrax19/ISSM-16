@@ -249,10 +249,13 @@ export default function Projects() {
           }
         }
       }
+
+      return parsed.projectType;
     },
-    onSuccess: async () => {
+    onSuccess: async (savedProjectType) => {
       queryClient.invalidateQueries({ queryKey: ["parent-projects"] });
       toast.success(editId ? "Project updated" : "Project created");
+      setActiveTab(savedProjectType);
       closeDialog();
     },
     onError: (err: any) => {
