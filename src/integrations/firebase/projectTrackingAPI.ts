@@ -81,6 +81,7 @@ export interface ProjectTracking {
   poPaymentStatus?: "Paid" | "Unpaid" | "Partial" | null;
   poCategories?: string[] | null;
   poCustomerName?: string | null;
+  poProcessedForDeployment?: boolean;
   aviraPoStatus?: string;
   aviraPoDate?: string;
 

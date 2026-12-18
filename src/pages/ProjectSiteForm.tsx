@@ -101,6 +101,7 @@ const siteSchema = z.object({
   poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).nullable().optional(),
   poCategories: z.array(z.string()).optional(),
   poCustomerName: z.string().trim().optional(),
+  poProcessedForDeployment: z.boolean().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
   startDate: z.string().optional(),
@@ -169,6 +170,7 @@ export default function ProjectSiteForm() {
   const [poTotalAmount, setPoTotalAmount] = useState("");
   const [poCategories, setPoCategories] = useState<string[]>([]);
   const [poCustomerField, setPoCustomerField] = useState("");
+  const [poProcessedForDeployment, setPoProcessedForDeployment] = useState(false);
   const [poPaidAmount, setPoPaidAmount] = useState("");
   const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
   const selectedPaymentPercent =
@@ -294,6 +296,7 @@ export default function ProjectSiteForm() {
       setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
       setPoCategories(site.poCategories ?? []);
       setPoCustomerField(site.poCustomerName || "");
+      setPoProcessedForDeployment(site.poProcessedForDeployment ?? false);
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
@@ -511,6 +514,7 @@ export default function ProjectSiteForm() {
         poPaymentStatus: poPaymentStatus ?? null,
         poCategories,
         poCustomerName: poCustomerField,
+        poProcessedForDeployment,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
         startDate,
@@ -915,9 +919,16 @@ export default function ProjectSiteForm() {
                         className="whitespace-pre-wrap break-words"
                       />
                     </div>
-                    <Button type="submit" disabled={saveMutation.isPending}>
-                      Processed for Deployment
-                    </Button>
+                    <div className="flex items-center gap-2 pb-2">
+                      <Checkbox
+                        id="poProcessedForDeployment"
+                        checked={poProcessedForDeployment}
+                        onCheckedChange={(checked) => setPoProcessedForDeployment(checked === true)}
+                      />
+                      <Label htmlFor="poProcessedForDeployment" className="font-normal">
+                        Processed for Deployment
+                      </Label>
+                    </div>
                   </div>
                 </div>
                 <div className="hidden">
