@@ -162,6 +162,8 @@ export default function ProjectSiteForm() {
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
   const [poDate, setPoDate] = useState("");
   const [poTotalAmount, setPoTotalAmount] = useState("");
+  const [poCategory, setPoCategory] = useState("");
+  const [poCustomerField, setPoCustomerField] = useState("");
   const [poPaidAmount, setPoPaidAmount] = useState("");
   const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
   const selectedPaymentPercent =
@@ -867,7 +869,35 @@ export default function ProjectSiteForm() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="space-y-4">
+                  <RadioGroup
+                    value={poCategory}
+                    onValueChange={setPoCategory}
+                    className="flex flex-wrap gap-4"
+                  >
+                    {["Hardware", "Software", "SLA", "Deployment"].map((option) => (
+                      <div key={option} className="flex items-center gap-2">
+                        <RadioGroupItem value={option} id={`poCategory-${option}`} />
+                        <Label htmlFor={`poCategory-${option}`} className="font-normal">
+                          {option}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                  <div className="space-y-2">
+                    <Label htmlFor="poCustomerField">Customer</Label>
+                    <Input
+                      id="poCustomerField"
+                      value={poCustomerField}
+                      onChange={(e) => setPoCustomerField(e.target.value)}
+                      placeholder="Enter customer"
+                    />
+                  </div>
+                  <Button type="button" variant="outline">
+                    Processed for Deployment
+                  </Button>
+                </div>
+                <div className="hidden">
                   <div className="space-y-2">
                     <Label htmlFor="poTotalAmount">Total Amount (PKR)</Label>
                     <Input
@@ -978,7 +1008,7 @@ export default function ProjectSiteForm() {
                 </div>
               </div>
               <div className="space-y-3 rounded-lg border p-4">
-                <h3 className="font-semibold text-foreground">Avira Technologies</h3>
+                <h3 className="font-semibold text-foreground">Deployment Team</h3>
                 <div className="space-y-2">
                   <Label htmlFor="aviraPoStatus">PO Status</Label>
                   <Select
