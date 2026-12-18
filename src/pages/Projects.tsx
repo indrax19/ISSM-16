@@ -21,7 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 const projectSchema = z.object({
   name: z.string().trim().min(1, "Project name is required").max(100, "Name too long"),
   description: z.string().trim().max(500, "Description too long").optional(),
-  projectType: z.enum(["ISSM", "Obsidian"]).default("ISSM"),
+  projectType: z.string().trim().min(1, "Project type is required").max(50, "Type name too long"),
 });
 
 export default function Projects() {
@@ -32,11 +32,13 @@ export default function Projects() {
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [projectType, setProjectType] = useState<"ISSM" | "Obsidian">("ISSM");
+  const [projectType, setProjectType] = useState("ISSM");
+  const [isAddingType, setIsAddingType] = useState(false);
+  const [newTypeName, setNewTypeName] = useState("");
   const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [userSearchTerm, setUserSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState<"ISSM" | "Obsidian">("ISSM");
+  const [activeTab, setActiveTab] = useState("ISSM");
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<any>(null);
   const [selectedIconFile, setSelectedIconFile] = useState<File | null>(null);
@@ -160,23 +162,28 @@ export default function Projects() {
 
   // Get available tabs based on user's accessible projects
   // For admins, always show both tabs so they can create projects in empty tabs
+  const allProjectTypes = useMemo(() => {
+    const types = new Set(["ISSM", "Obsidian", ...projects.map((project) => (project as any).projectType || "ISSM")]);
+    return Array.from(types).sort();
+  }, [projects]);
+
   const availableTabs = useMemo(() => {
     if (isAdmin) {
-      return ["ISSM", "Obsidian"];
+      return allProjectTypes;
     }
 
-    const tabs = new Set<"ISSM" | "Obsidian">();
+    const tabs = new Set<string>();
     userAccessibleProjects.forEach((project) => {
       const projectType = (project as any).projectType || "ISSM";
-      tabs.add(projectType as "ISSM" | "Obsidian");
+      tabs.add(projectType);
     });
     return Array.from(tabs).sort();
-  }, [userAccessibleProjects, isAdmin]);
+  }, [userAccessibleProjects, isAdmin, allProjectTypes]);
 
   // Update active tab if current tab is not available (only on first load or when tabs change)
   useEffect(() => {
     if (availableTabs.length > 0 && !availableTabs.includes(activeTab)) {
-      setActiveTab(availableTabs[0] as "ISSM" | "Obsidian");
+      setActiveTab(availableTabs[0]);
     }
   }, [availableTabs]);
 
@@ -707,16 +714,51 @@ export default function Projects() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="projectType">Project Type *</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="projectType">Project Type *</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-blue-600"
+                    onClick={() => setIsAddingType((open) => !open)}
+                  >
+                    + Add type
+                  </Button>
+                </div>
                 <select
                   id="projectType"
                   value={projectType}
-                  onChange={(e) => setProjectType(e.target.value as "ISSM" | "Obsidian")}
+                  onChange={(e) => setProjectType(e.target.value)}
                   className="h-10 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <option value="ISSM">ISSM</option>
-                  <option value="Obsidian">Obsidian</option>
+                  {Array.from(new Set([...allProjectTypes, projectType])).map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
                 </select>
+                {isAddingType && (
+                  <div className="flex gap-2 pt-1">
+                    <Input
+                      value={newTypeName}
+                      onChange={(e) => setNewTypeName(e.target.value)}
+                      placeholder="New project type name"
+                      maxLength={50}
+                    />
+                    <Button
+                      type="button"
+                      disabled={!newTypeName.trim()}
+                      onClick={() => {
+                        setProjectType(newTypeName.trim());
+                        setNewTypeName("");
+                        setIsAddingType(false);
+                      }}
+                    >
+                      Use
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
             <div className="space-y-2">
