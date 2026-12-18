@@ -877,51 +877,45 @@ export default function ProjectSiteForm() {
                     />
                   </div>
                 </div>
-                <div className="space-y-4">
-                  <div className="space-y-2 rounded-md border p-3">
-                    {PO_CATEGORY_OPTIONS.map((option) => {
-                      const isChecked = poCategories.includes(option);
-                      return (
-                        <div key={option} className="flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              id={`poCategory-${option}`}
-                              checked={isChecked}
-                              onCheckedChange={(checked) =>
-                                setPoCategories((prev) =>
-                                  checked === true
-                                    ? [...prev.filter((c) => c !== option), option]
-                                    : prev.filter((c) => c !== option),
-                                )
-                              }
-                            />
-                            <Label htmlFor={`poCategory-${option}`} className="font-normal">
-                              {option}
-                            </Label>
-                          </div>
-                          <span className="text-sm text-muted-foreground">
-                            {isChecked ? PO_PERCENT_PER_CATEGORY : 0}%
-                          </span>
-                        </div>
-                      );
-                    })}
-                    <div className="flex items-center justify-between border-t pt-2 font-semibold">
-                      <span>Total</span>
-                      <span>{poCategories.length * PO_PERCENT_PER_CATEGORY}%</span>
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-foreground">Payment Status</h3>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border p-3">
+                    {PO_CATEGORY_OPTIONS.map((option) => (
+                      <div key={option} className="flex items-center gap-2">
+                        <Checkbox
+                          id={`poCategory-${option}`}
+                          checked={poCategories.includes(option)}
+                          onCheckedChange={(checked) =>
+                            setPoCategories((prev) =>
+                              checked === true
+                                ? [...prev.filter((c) => c !== option), option]
+                                : prev.filter((c) => c !== option),
+                            )
+                          }
+                        />
+                        <Label htmlFor={`poCategory-${option}`} className="font-normal">
+                          {option}
+                        </Label>
+                      </div>
+                    ))}
+                    <span className="ml-auto font-semibold">
+                      {poCategories.length * PO_PERCENT_PER_CATEGORY}%
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <div className="flex-1 space-y-2">
+                      <Label htmlFor="poCustomerField">Custom Entry</Label>
+                      <Input
+                        id="poCustomerField"
+                        value={poCustomerField}
+                        onChange={(e) => setPoCustomerField(e.target.value)}
+                        placeholder="Enter custom entry"
+                      />
                     </div>
+                    <Button type="submit" disabled={saveMutation.isPending}>
+                      Processed for Deployment
+                    </Button>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="poCustomerField">Custom Entry</Label>
-                    <Input
-                      id="poCustomerField"
-                      value={poCustomerField}
-                      onChange={(e) => setPoCustomerField(e.target.value)}
-                      placeholder="Enter custom entry"
-                    />
-                  </div>
-                  <Button type="submit" disabled={saveMutation.isPending}>
-                    Processed for Deployment
-                  </Button>
                 </div>
                 <div className="hidden">
                   <div className="space-y-2">
