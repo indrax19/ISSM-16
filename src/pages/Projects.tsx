@@ -163,7 +163,7 @@ export default function Projects() {
   // Get available tabs based on user's accessible projects
   // For admins, always show both tabs so they can create projects in empty tabs
   const allProjectTypes = useMemo(() => {
-    const types = new Set(["ISSM", "Obsidian", ...projects.map((project) => (project as any).projectType || "ISSM")]);
+    const types = new Set(["ISSM", ...projects.map((project) => (project as any).projectType || "ISSM")]);
     return Array.from(types).sort();
   }, [projects]);
 
@@ -440,7 +440,7 @@ export default function Projects() {
       </Card>
 
       {availableTabs.length > 0 && (
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "ISSM" | "Obsidian")} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className={`grid w-full max-w-md ${availableTabs.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
             {availableTabs.map((tab) => (
               <TabsTrigger key={tab} value={tab}>{tab}</TabsTrigger>
@@ -570,128 +570,6 @@ export default function Projects() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="Obsidian" className="mt-0">
-          <Card className="overflow-hidden border border-slate-200 shadow-sm">
-            <CardHeader className="border-b bg-slate-50/80">
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle className="text-lg text-slate-900">Projects Overview</CardTitle>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {visibleProjects.length} project{visibleProjects.length !== 1 ? "s" : ""} visible
-                  </p>
-                </div>
-                <Badge className="w-fit bg-purple-100 text-purple-700 hover:bg-purple-100">
-                  Live project records
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {isLoading ? (
-                <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {[1, 2, 3].map((i) => (
-                    <Card key={i} className="animate-pulse">
-                      <CardContent className="h-40" />
-                    </Card>
-                  ))}
-                </div>
-              ) : visibleProjects && visibleProjects.length > 0 ? (
-                <>
-                  <div className="space-y-4">
-                    {searchTerm && (
-                      <div className="border-b border-slate-200 px-4 py-3 md:px-5">
-                        <p className="text-sm text-slate-500">
-                          Found <span className="font-semibold text-slate-900">{visibleProjects.length}</span> project{visibleProjects.length !== 1 ? "s" : ""}
-                        </p>
-                      </div>
-                    )}
-                    <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
-                      {visibleProjects.map((project: any) => (
-                        <Card
-                          key={project.id}
-                          className="cursor-pointer transition-all duration-300 hover:shadow-lg hover:border-primary/50 hover:-translate-y-1 active:shadow-md active:translate-y-0 group relative overflow-hidden"
-                          onClick={() => navigate(`/projects/${project.id}`)}
-                          onMouseEnter={() => setHoveredProjectId(project.id)}
-                          onMouseLeave={() => setHoveredProjectId(null)}
-                        >
-                          {/* Background gradient on hover */}
-                          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-                          <CardHeader className="flex flex-row items-start justify-between pb-3 relative z-10">
-                            <div className="flex items-start gap-3 flex-1 min-w-0">
-                              {/* Icon with dynamic color */}
-                              <div className={`flex h-10 w-10 items-center justify-center rounded-lg flex-shrink-0 transition-all duration-300 overflow-hidden ${
-                                hoveredProjectId === project.id
-                                  ? "bg-gradient-to-br from-purple-400 to-purple-600 text-white scale-110"
-                                  : "bg-primary/10 text-primary"
-                              }`}>
-                                {project.projectIconUrl ? (
-                                  <img src={project.projectIconUrl} alt={project.name} className="h-full w-full object-cover" />
-                                ) : (
-                                  <FolderOpen className={`h-5 w-5 transition-transform duration-300 ${hoveredProjectId === project.id ? "scale-110" : "scale-100"}`} />
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <CardTitle className="text-base truncate transition-colors duration-300 group-hover:text-primary">{project.name}</CardTitle>
-                                {project.description && (
-                                  <p className="text-xs text-slate-600 mt-1 line-clamp-2 group-hover:text-slate-700 transition-colors duration-300">{project.description}</p>
-                                )}
-                              </div>
-                            </div>
-                            {isAdmin && (
-                              <div className="flex gap-1 flex-shrink-0 ml-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300" onClick={(e) => e.stopPropagation()}>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 text-blue-600 hover:bg-blue-100 hover:text-blue-700 active:scale-95 transition-all duration-150"
-                                  onClick={() => handleEditClick(project)}
-                                  title="Edit project"
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 text-red-600 hover:bg-red-100 hover:text-red-700 active:scale-95 transition-all duration-150"
-                                  onClick={() => handleDeleteClick(project)}
-                                  title="Delete project"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </div>
-                            )}
-                          </CardHeader>
-                          <CardContent className="border-t pt-3 relative z-10">
-                            <div className={`flex items-center gap-2 text-sm transition-colors duration-300 group-hover:text-primary`}>
-                              <MapPin className={`h-4 w-4 flex-shrink-0 transition-all duration-300 ${hoveredProjectId === project.id ? "text-purple-600 scale-110" : "text-foreground"}`} />
-                              <span className="font-medium text-foreground">{project.site_count} sites</span>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-14">
-                  <FolderOpen className="h-12 w-12 text-slate-400/40 mb-4" />
-                  <p className="text-slate-700 font-medium">
-                    {searchTerm ? "No projects match your search." : "No projects yet. Create your first one!"}
-                  </p>
-                  {searchTerm && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSearchTerm("")}
-                      className="mt-4"
-                    >
-                      Clear search
-                    </Button>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
         </Tabs>
       )}
 
