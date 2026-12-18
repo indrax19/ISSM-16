@@ -450,7 +450,7 @@ export default function Projects() {
             ))}
           </TabsList>
 
-        <TabsContent value="ISSM" className="mt-0">
+        <TabsContent value={activeTab} className="mt-0">
           <Card className="overflow-hidden border border-slate-200 shadow-sm">
             <CardHeader className="border-b bg-slate-50/80">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
