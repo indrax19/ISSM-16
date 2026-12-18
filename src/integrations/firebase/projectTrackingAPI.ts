@@ -79,7 +79,7 @@ export interface ProjectTracking {
   poTotalAmount?: number | null;
   poPaidAmount?: number | null;
   poPaymentStatus?: "Paid" | "Unpaid" | "Partial" | null;
-  poCategory?: string | null;
+  poCategories?: string[] | null;
   poCustomerName?: string | null;
   aviraPoStatus?: string;
   aviraPoDate?: string;

@@ -98,7 +98,7 @@ const siteSchema = z.object({
   poTotalAmount: z.number().min(0).nullable().optional(),
   poPaidAmount: z.number().min(0).nullable().optional(),
   poPaymentStatus: z.enum(["Paid", "Unpaid", "Partial"]).nullable().optional(),
-  poCategory: z.string().trim().optional(),
+  poCategories: z.array(z.string()).optional(),
   poCustomerName: z.string().trim().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
@@ -115,6 +115,8 @@ const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit"
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
+const PO_CATEGORY_OPTIONS = ["Hardware", "Software", "SLA", "Deployment"];
+const PO_PERCENT_PER_CATEGORY = 25;
 const derivePoPaymentStatus = (total: number, paid: number): "Paid" | "Unpaid" | "Partial" | undefined => {
   if (paid <= 0) return "Unpaid";
   if (!total) return undefined;
@@ -164,7 +166,7 @@ export default function ProjectSiteForm() {
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
   const [poDate, setPoDate] = useState("");
   const [poTotalAmount, setPoTotalAmount] = useState("");
-  const [poCategory, setPoCategory] = useState("");
+  const [poCategories, setPoCategories] = useState<string[]>([]);
   const [poCustomerField, setPoCustomerField] = useState("");
   const [poPaidAmount, setPoPaidAmount] = useState("");
   const poPaymentStatus = derivePoPaymentStatus(Number(poTotalAmount) || 0, Number(poPaidAmount) || 0);
@@ -289,7 +291,7 @@ export default function ProjectSiteForm() {
       setPoDate(site.poDate || "");
       setPoTotalAmount(site.poTotalAmount?.toString() ?? "");
       setPoPaidAmount(site.poPaidAmount?.toString() ?? "");
-      setPoCategory(site.poCategory || "");
+      setPoCategories(site.poCategories ?? []);
       setPoCustomerField(site.poCustomerName || "");
       const savedAviraPoStatus = site.aviraPoStatus || "";
       setAviraPoStatus(savedAviraPoStatus);
@@ -506,7 +508,7 @@ export default function ProjectSiteForm() {
         poTotalAmount: toAmount(poTotalAmount),
         poPaidAmount: toAmount(poPaidAmount),
         poPaymentStatus: poPaymentStatus ?? null,
-        poCategory,
+        poCategories,
         poCustomerName: poCustomerField,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
@@ -876,27 +878,45 @@ export default function ProjectSiteForm() {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <RadioGroup
-                    value={poCategory}
-                    onValueChange={setPoCategory}
-                    className="flex flex-wrap gap-4"
-                  >
-                    {["Hardware", "Software", "SLA", "Deployment"].map((option) => (
-                      <div key={option} className="flex items-center gap-2">
-                        <RadioGroupItem value={option} id={`poCategory-${option}`} />
-                        <Label htmlFor={`poCategory-${option}`} className="font-normal">
-                          {option}
-                        </Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
+                  <div className="space-y-2 rounded-md border p-3">
+                    {PO_CATEGORY_OPTIONS.map((option) => {
+                      const isChecked = poCategories.includes(option);
+                      return (
+                        <div key={option} className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              id={`poCategory-${option}`}
+                              checked={isChecked}
+                              onCheckedChange={(checked) =>
+                                setPoCategories((prev) =>
+                                  checked === true
+                                    ? [...prev.filter((c) => c !== option), option]
+                                    : prev.filter((c) => c !== option),
+                                )
+                              }
+                            />
+                            <Label htmlFor={`poCategory-${option}`} className="font-normal">
+                              {option}
+                            </Label>
+                          </div>
+                          <span className="text-sm text-muted-foreground">
+                            {isChecked ? PO_PERCENT_PER_CATEGORY : 0}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                    <div className="flex items-center justify-between border-t pt-2 font-semibold">
+                      <span>Total</span>
+                      <span>{poCategories.length * PO_PERCENT_PER_CATEGORY}%</span>
+                    </div>
+                  </div>
                   <div className="space-y-2">
-                    <Label htmlFor="poCustomerField">Customer</Label>
+                    <Label htmlFor="poCustomerField">Custom Entry</Label>
                     <Input
                       id="poCustomerField"
                       value={poCustomerField}
                       onChange={(e) => setPoCustomerField(e.target.value)}
-                      placeholder="Enter customer"
+                      placeholder="Enter custom entry"
                     />
                   </div>
                   <Button type="submit" disabled={saveMutation.isPending}>
