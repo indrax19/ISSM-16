@@ -937,14 +937,20 @@ export default function ProjectSiteForm() {
                       />
                     </div>
                     <div className="flex items-center gap-2 pb-2">
-                      <Checkbox
-                        id="poProcessedForDeployment"
-                        checked={poProcessedForDeployment}
-                        onCheckedChange={(checked) => setPoProcessedForDeployment(checked === true)}
-                      />
-                      <Label htmlFor="poProcessedForDeployment" className="font-normal">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={poProcessedForDeployment}
+                        onClick={() => {
+                          setAviraPoStatus(poStatus);
+                          setIsManualAviraPoStatus(isManualPoStatus);
+                          setAviraPoDate(poDate);
+                          setPoProcessedForDeployment(true);
+                        }}
+                      >
                         Processed for Deployment
-                      </Label>
+                      </Button>
                     </div>
                   </div>
                 </div>
