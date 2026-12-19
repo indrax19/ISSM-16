@@ -152,6 +152,15 @@ export default function Dashboard() {
   ];
 
   return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <h1 className="text-3xl sm:text-4xl font-bold text-foreground text-center">
+        Good Morning, Avira Technologies
+      </h1>
+    </div>
+  );
+
+  /* Previous dashboard UI (kept for reference)
+  return (
     <div className="space-y-4 sm:space-y-6">
       <div className="pr-2">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">Dashboard</h1>
@@ -228,4 +237,5 @@ export default function Dashboard() {
 
     </div>
   );
+  */
 }
