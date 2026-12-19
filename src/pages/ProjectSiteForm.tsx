@@ -115,7 +115,16 @@ const siteSchema = z.object({
   remarks: z.string().trim().optional(),
 });
 
-const LOGISTICS_STATUS_OPTIONS = ["In Person", "Private Transport", "Courier"];
+const LOGISTICS_STATUS_OPTIONS = [
+  "Pending Dispatch",
+  "Dispatched",
+  "In Transit",
+  "Arrived at Destination",
+  "Delayed - Logistics",
+  "In Person",
+  "Private Transport",
+  "Courier",
+];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
