@@ -39,6 +39,7 @@ const ProjectTracking = lazy(() => import("@/pages/ProjectTracking"));
 const Projects = lazy(() => import("@/pages/Projects"));
 const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
 const ProjectSiteForm = lazy(() => import("@/pages/ProjectSiteForm"));
+const ProjectTimelinePictures = lazy(() => import("@/pages/ProjectTimelinePictures"));
 const Ssl = lazy(() => import("@/pages/Ssl"));
 const SslProjectDetail = lazy(() => import("@/pages/SslProjectDetail"));
 const SslSubProjectForm = lazy(() => import("@/pages/SslSubProjectForm"));
@@ -133,6 +134,7 @@ const App = () => (
               <Route path="/projects/:id" element={<ProtectedRoute requiredPermission="project-tracking"><Suspense fallback={<PageLoader />}><ProjectDetail /></Suspense></ProtectedRoute>} />
               <Route path="/project-sites/new/:projectId" element={<ProtectedRoute requiredPermission="project-tracking"><Suspense fallback={<PageLoader />}><ProjectSiteForm /></Suspense></ProtectedRoute>} />
               <Route path="/project-sites/:siteId/:projectId" element={<ProtectedRoute requiredPermission="project-tracking"><Suspense fallback={<PageLoader />}><ProjectSiteForm /></Suspense></ProtectedRoute>} />
+              <Route path="/project-sites/:siteId/:projectId/timeline-pictures" element={<ProtectedRoute requiredPermission="project-tracking"><Suspense fallback={<PageLoader />}><ProjectTimelinePictures /></Suspense></ProtectedRoute>} />
               <Route path="/sla" element={<ProtectedRoute requiredPermission="sla"><Suspense fallback={<PageLoader />}><Ssl /></Suspense></ProtectedRoute>} />
               <Route path="/sla/:id" element={<ProtectedRoute requiredPermission="sla"><Suspense fallback={<PageLoader />}><SslProjectDetail /></Suspense></ProtectedRoute>} />
               <Route path="/sla-sub-projects/new/:projectId" element={<ProtectedRoute requiredPermission="sla"><Suspense fallback={<PageLoader />}><SslSubProjectForm /></Suspense></ProtectedRoute>} />

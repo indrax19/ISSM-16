@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { projectTrackingAPI, type ProjectRemark, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
+import { projectTrackingAPI, type ProjectRemark, type ProjectTracking, type TimelinePicture } from "@/integrations/firebase/projectTrackingAPI";
 import { parentProjectsAPI, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { realtimeProjectTrackingAPI, realtimeParentProjectsAPI } from "@/integrations/firebase/realtimeAPI";
 import { supabase } from "@/integrations/supabase/client";
@@ -198,6 +198,15 @@ export default function ProjectSiteForm() {
   const [endDate, setEndDate] = useState("");
   const [timelineStatus, setTimelineStatus] = useState("Complete");
   const [isManualTimelineStatus, setIsManualTimelineStatus] = useState(false);
+  const [timelinePictures, setTimelinePictures] = useState<TimelinePicture[]>([]);
+  const [pendingTimelineFiles, setPendingTimelineFiles] = useState<File[]>([]);
+  const [pendingTimelinePreviews, setPendingTimelinePreviews] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = pendingTimelineFiles.map((file) => URL.createObjectURL(file));
+    setPendingTimelinePreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [pendingTimelineFiles]);
   const [projectDurationDays, setProjectDurationDays] = useState(0);
   const [supervisorName, setSupervisorName] = useState("");
   const [technicianInput, setTechnicianInput] = useState("");
@@ -322,6 +331,8 @@ export default function ProjectSiteForm() {
       setTimelineStatus(savedTimelineStatus);
       setIsManualTimelineStatus(Boolean(savedTimelineStatus && !TIMELINE_STATUS_OPTIONS.includes(savedTimelineStatus)));
       setProjectDurationDays(site.projectDurationDays || 0);
+      setTimelinePictures(site.timelinePictures ?? []);
+      setPendingTimelineFiles([]);
       setSupervisorName(site.supervisorName || "");
       setTechnicianNames(site.technicianNames || []);
       setTechnicianInput(site.technicianNames?.[0] || "");
@@ -487,6 +498,33 @@ export default function ProjectSiteForm() {
     };
   };
 
+  const handleTimelinePicturesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const validFiles = files.filter((file) => {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} must be less than 10MB`);
+        return false;
+      }
+      return true;
+    });
+    if (validFiles.length > 0) setPendingTimelineFiles((prev) => [...prev, ...validFiles]);
+  };
+
+  const uploadTimelinePictures = async () => {
+    const uploaded = await Promise.all(
+      pendingTimelineFiles.map(async (file, index) => {
+        const safeFileName = file.name.replace(/\s+/g, "_");
+        const filePath = `project_timeline_pictures/${projectId || site?.project_id || "general"}/${Date.now()}_${index}_${safeFileName}`;
+        const { error: uploadError } = await supabase.storage.from("company-logos").upload(filePath, file);
+        if (uploadError) throw new Error(uploadError.message || "Failed to upload timeline picture");
+        const { data: urlData } = supabase.storage.from("company-logos").getPublicUrl(filePath);
+        return { url: urlData.publicUrl, name: file.name, type: file.type || "image/*" };
+      }),
+    );
+    return [...timelinePictures, ...uploaded];
+  };
+
   const uploadDispatchSlip = async () => {
     if (!selectedDispatchSlip) return dispatchSlipUrl || null;
 
@@ -554,6 +592,7 @@ export default function ProjectSiteForm() {
 
       const uploadedDocument = await uploadSiteDocument();
       const uploadedDispatchSlipUrl = await uploadDispatchSlip();
+      const uploadedTimelinePictures = await uploadTimelinePictures();
       const documentFields = uploadedDocument.url
         ? {
             siteDocumentUrl: uploadedDocument.url,
@@ -578,6 +617,7 @@ export default function ProjectSiteForm() {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
           remarksHistory: updatedRemarksHistory,
@@ -589,6 +629,7 @@ export default function ProjectSiteForm() {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
           remarksHistory: updatedRemarksHistory,
@@ -1335,6 +1376,77 @@ export default function ProjectSiteForm() {
                   />
                 )}
               </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="timeline-pictures-upload">Status Pictures</Label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => document.getElementById("timeline-pictures-upload")?.click()}
+                  >
+                    Upload Pictures
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!siteId || timelinePictures.length === 0}
+                    title="Preview saved pictures"
+                    onClick={() => navigate(`/project-sites/${siteId}/${projectId || site?.project_id}/timeline-pictures`)}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Preview
+                  </Button>
+                </div>
+              </div>
+              <input
+                id="timeline-pictures-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleTimelinePicturesUpload}
+                className="hidden"
+              />
+              {timelinePictures.length + pendingTimelineFiles.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {timelinePictures.map((picture, index) => (
+                    <div key={`${picture.url}-${index}`} className="relative h-28 overflow-hidden rounded-md border">
+                      <img src={picture.url} alt={picture.name} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label={`Remove ${picture.name}`}
+                        onClick={() => setTimelinePictures((prev) => prev.filter((_, i) => i !== index))}
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-red-600 hover:bg-red-50"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {pendingTimelineFiles.map((file, index) => (
+                    <div key={`pending-${file.name}-${index}`} className="relative h-28 overflow-hidden rounded-md border border-dashed">
+                      {pendingTimelinePreviews[index] && (
+                        <img src={pendingTimelinePreviews[index]} alt={file.name} className="h-full w-full object-cover" />
+                      )}
+                      <span className="absolute bottom-1 left-1 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium">
+                        Not saved
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${file.name}`}
+                        onClick={() => setPendingTimelineFiles((prev) => prev.filter((_, i) => i !== index))}
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-red-600 hover:bg-red-50"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No pictures uploaded yet.</p>
+              )}
             </div>
           </CardContent>
         </Card>
