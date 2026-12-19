@@ -22,6 +22,12 @@ export interface ProjectRemark {
   createdAt: string;
 }
 
+export type TimelinePicture = {
+  url: string;
+  name: string;
+  type: string;
+};
+
 export interface ProjectTracking {
   id?: string;
   project_id: string; // Reference to parent project
@@ -84,12 +90,15 @@ export interface ProjectTracking {
   poProcessedForDeployment?: boolean;
   aviraPoStatus?: string;
   aviraPoDate?: string;
+  dispatchDate?: string;
+  receivedDate?: string;
 
   // Project Timeline
   startDate: string;
   endDate: string;
   timelineStatus?: "Pause" | "Hold" | "Hold by Mill" | "Awaiting Confirmation";
   projectDurationDays?: number;
+  timelinePictures?: TimelinePicture[] | null;
   
   // Supervisor / Team
   supervisorName: string;

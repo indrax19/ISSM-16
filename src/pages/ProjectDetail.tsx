@@ -739,6 +739,7 @@ export default function ProjectDetail() {
                   filteredSites.map((site, index) => {
                     const updateStatus = getUpdateStatus(site, viewedSiteIds, appUser?.id);
                     const isRecent = isRecentlyModified(site, viewedSiteIds, appUser?.id);
+                    const poPercent = (site.poCategories?.length ?? 0) * PO_PERCENT_PER_CATEGORY;
 
                     return (
                       <TableRow
@@ -765,8 +766,14 @@ export default function ProjectDetail() {
                         <TableCell className="py-4 whitespace-normal">
                           {site.poCategories && site.poCategories.length > 0 ? (
                             <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-medium">
-                              {site.poCategories.join(", ")}
-                              <span className="ml-1">{site.poCategories.length * PO_PERCENT_PER_CATEGORY}%</span>
+                              {poPercent === 100 ? (
+                                "100%"
+                              ) : (
+                                <>
+                                  {site.poCategories.join(", ")}
+                                  <span className="ml-1">{poPercent}%</span>
+                                </>
+                              )}
                             </Badge>
                           ) : (
                             <span className="text-sm text-gray-500">—</span>

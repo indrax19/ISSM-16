@@ -13,9 +13,11 @@ import { FolderOpen, Package, ArrowDownToLine, ArrowUpFromLine } from "lucide-re
 import { CHART_COLORS } from "@/lib/colors";
 import { format } from "date-fns";
 import { ItemStatusChart, ItemsByCategoryChart, TransactionTrendChart } from "@/components/Dashboard/Charts";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { appUser } = useAuth();
   const subscribeCategories = useCallback(
     (callback: (data: Category[]) => void, onError?: (error: Error) => void) =>
       realtimeCategoriesAPI.subscribeAll(callback, onError),
@@ -151,6 +153,17 @@ export default function Dashboard() {
     { name: "Issued Out", value: itemStats.out, fill: CHART_COLORS.error },
   ];
 
+  const greeting = new Date().getHours() < 12 ? "Good Morning" : "Good Evening";
+
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <h1 className="text-3xl sm:text-4xl font-bold text-foreground text-center">
+        {greeting}, {appUser?.fullName}
+      </h1>
+    </div>
+  );
+
+  /* Previous dashboard UI (kept for reference)
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="pr-2">
@@ -228,4 +241,5 @@ export default function Dashboard() {
 
     </div>
   );
+  */
 }

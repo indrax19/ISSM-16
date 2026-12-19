@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { projectTrackingAPI, type ProjectRemark, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
+import { projectTrackingAPI, type ProjectRemark, type ProjectTracking, type TimelinePicture } from "@/integrations/firebase/projectTrackingAPI";
 import { parentProjectsAPI, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { realtimeProjectTrackingAPI, realtimeParentProjectsAPI } from "@/integrations/firebase/realtimeAPI";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,6 +104,8 @@ const siteSchema = z.object({
   poProcessedForDeployment: z.boolean().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
+  dispatchDate: z.string().optional(),
+  receivedDate: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   timelineStatus: z.string().trim().optional(),
@@ -113,7 +115,16 @@ const siteSchema = z.object({
   remarks: z.string().trim().optional(),
 });
 
-const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
+const LOGISTICS_STATUS_OPTIONS = [
+  "Pending Dispatch",
+  "Dispatched",
+  "In Transit",
+  "Arrived at Destination",
+  "Delayed - Logistics",
+  "In Person",
+  "Private Transport",
+  "Courier",
+];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
@@ -162,7 +173,7 @@ export default function ProjectSiteForm() {
   const [pocTechnicalEmail, setPocTechnicalEmail] = useState("");
   const [projectStatus, setProjectStatus] = useState<string>("Not Yet Started");
   const [projectStatuses, setProjectStatuses] = useState<ProjectStatusValues>(EMPTY_PROJECT_STATUSES);
-  const [logisticsStatus, setLogisticsStatus] = useState<string>("Pending Dispatch");
+  const [logisticsStatus, setLogisticsStatus] = useState<string>("");
   const [poNumber, setPoNumber] = useState("");
   const [poStatus, setPoStatus] = useState("Pending");
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
@@ -181,10 +192,21 @@ export default function ProjectSiteForm() {
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
+  const [dispatchDate, setDispatchDate] = useState("");
+  const [receivedDate, setReceivedDate] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [timelineStatus, setTimelineStatus] = useState("Complete");
   const [isManualTimelineStatus, setIsManualTimelineStatus] = useState(false);
+  const [timelinePictures, setTimelinePictures] = useState<TimelinePicture[]>([]);
+  const [pendingTimelineFiles, setPendingTimelineFiles] = useState<File[]>([]);
+  const [pendingTimelinePreviews, setPendingTimelinePreviews] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = pendingTimelineFiles.map((file) => URL.createObjectURL(file));
+    setPendingTimelinePreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [pendingTimelineFiles]);
   const [projectDurationDays, setProjectDurationDays] = useState(0);
   const [supervisorName, setSupervisorName] = useState("");
   const [technicianInput, setTechnicianInput] = useState("");
@@ -286,7 +308,7 @@ export default function ProjectSiteForm() {
         systemLive: site.systemLive ?? isLegacyComplete,
         projectCompleted: site.projectCompleted ?? isLegacyComplete,
       });
-      setLogisticsStatus(site.logisticsStatus || "Pending Dispatch");
+      setLogisticsStatus(site.logisticsStatus || "");
       setPoNumber(site.poNumber || "");
       const savedPoStatus = site.poStatus || "";
       setPoStatus(savedPoStatus);
@@ -301,12 +323,16 @@ export default function ProjectSiteForm() {
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
       setAviraPoDate(site.aviraPoDate || "");
+      setDispatchDate(site.dispatchDate || "");
+      setReceivedDate(site.receivedDate || "");
       setStartDate(site.startDate || "");
       setEndDate(site.endDate || "");
       const savedTimelineStatus = site.timelineStatus || "Complete";
       setTimelineStatus(savedTimelineStatus);
       setIsManualTimelineStatus(Boolean(savedTimelineStatus && !TIMELINE_STATUS_OPTIONS.includes(savedTimelineStatus)));
       setProjectDurationDays(site.projectDurationDays || 0);
+      setTimelinePictures(site.timelinePictures ?? []);
+      setPendingTimelineFiles([]);
       setSupervisorName(site.supervisorName || "");
       setTechnicianNames(site.technicianNames || []);
       setTechnicianInput(site.technicianNames?.[0] || "");
@@ -472,6 +498,33 @@ export default function ProjectSiteForm() {
     };
   };
 
+  const handleTimelinePicturesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const validFiles = files.filter((file) => {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} must be less than 10MB`);
+        return false;
+      }
+      return true;
+    });
+    if (validFiles.length > 0) setPendingTimelineFiles((prev) => [...prev, ...validFiles]);
+  };
+
+  const uploadTimelinePictures = async () => {
+    const uploaded = await Promise.all(
+      pendingTimelineFiles.map(async (file, index) => {
+        const safeFileName = file.name.replace(/\s+/g, "_");
+        const filePath = `project_timeline_pictures/${projectId || site?.project_id || "general"}/${Date.now()}_${index}_${safeFileName}`;
+        const { error: uploadError } = await supabase.storage.from("company-logos").upload(filePath, file);
+        if (uploadError) throw new Error(uploadError.message || "Failed to upload timeline picture");
+        const { data: urlData } = supabase.storage.from("company-logos").getPublicUrl(filePath);
+        return { url: urlData.publicUrl, name: file.name, type: file.type || "image/*" };
+      }),
+    );
+    return [...timelinePictures, ...uploaded];
+  };
+
   const uploadDispatchSlip = async () => {
     if (!selectedDispatchSlip) return dispatchSlipUrl || null;
 
@@ -517,6 +570,8 @@ export default function ProjectSiteForm() {
         poProcessedForDeployment,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
+        dispatchDate,
+        receivedDate,
         startDate,
         endDate,
         timelineStatus: timelineStatus as any,
@@ -537,6 +592,7 @@ export default function ProjectSiteForm() {
 
       const uploadedDocument = await uploadSiteDocument();
       const uploadedDispatchSlipUrl = await uploadDispatchSlip();
+      const uploadedTimelinePictures = await uploadTimelinePictures();
       const documentFields = uploadedDocument.url
         ? {
             siteDocumentUrl: uploadedDocument.url,
@@ -561,6 +617,7 @@ export default function ProjectSiteForm() {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
           remarksHistory: updatedRemarksHistory,
@@ -572,6 +629,7 @@ export default function ProjectSiteForm() {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
           remarksHistory: updatedRemarksHistory,
@@ -882,55 +940,60 @@ export default function ProjectSiteForm() {
                     />
                   </div>
                 </div>
-                <div className="space-y-3">
-                  <h3 className="font-semibold text-foreground">Payment Status</h3>
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border p-3">
-                    {PO_CATEGORY_OPTIONS.map((option) => (
-                      <div key={option} className="flex items-center gap-2">
-                        <Checkbox
-                          id={`poCategory-${option}`}
-                          checked={poCategories.includes(option)}
-                          onCheckedChange={(checked) =>
-                            setPoCategories((prev) =>
-                              checked === true
-                                ? [...prev.filter((c) => c !== option), option]
-                                : prev.filter((c) => c !== option),
-                            )
-                          }
-                        />
-                        <Label htmlFor={`poCategory-${option}`} className="font-normal">
-                          {option}
-                        </Label>
-                      </div>
-                    ))}
-                    <span className="ml-auto font-semibold">
-                      {poCategories.length * PO_PERCENT_PER_CATEGORY}%
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="flex-1 space-y-2">
-                      <Label htmlFor="poCustomerField">Custom Entry</Label>
-                      <Textarea
-                        id="poCustomerField"
-                        rows={2}
-                        value={poCustomerField}
-                        onChange={(e) => setPoCustomerField(e.target.value)}
-                        placeholder="Enter custom entry"
-                        className="whitespace-pre-wrap break-words"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2 pb-2">
-                      <Checkbox
-                        id="poProcessedForDeployment"
-                        checked={poProcessedForDeployment}
-                        onCheckedChange={(checked) => setPoProcessedForDeployment(checked === true)}
-                      />
-                      <Label htmlFor="poProcessedForDeployment" className="font-normal">
-                        Processed for Deployment
-                      </Label>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                  <div className="flex-1 space-y-3">
+                    <h3 className="font-semibold text-foreground">Payment Status</h3>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border p-3">
+                      {PO_CATEGORY_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center gap-2">
+                          <Checkbox
+                            id={`poCategory-${option}`}
+                            checked={poCategories.includes(option)}
+                            onCheckedChange={(checked) =>
+                              setPoCategories((prev) =>
+                                checked === true
+                                  ? [...prev.filter((c) => c !== option), option]
+                                  : prev.filter((c) => c !== option),
+                              )
+                            }
+                          />
+                          <Label htmlFor={`poCategory-${option}`} className="font-normal">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                      <span className="ml-auto font-semibold">
+                        {poCategories.length * PO_PERCENT_PER_CATEGORY}%
+                      </span>
                     </div>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={poProcessedForDeployment}
+                    onClick={() => {
+                      setAviraPoStatus(poStatus);
+                      setIsManualAviraPoStatus(isManualPoStatus);
+                      setAviraPoDate(poDate);
+                      setPoProcessedForDeployment(true);
+                    }}
+                  >
+                    Processed for Deployment
+                  </Button>
                 </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="poCustomerField">Custom Entry</Label>
+                    <Textarea
+                      id="poCustomerField"
+                      rows={2}
+                      value={poCustomerField}
+                      onChange={(e) => setPoCustomerField(e.target.value)}
+                      placeholder="Enter custom entry"
+                      className="whitespace-pre-wrap break-words"
+                    />
+                  </div>
                 <div className="hidden">
                   <div className="space-y-2">
                     <Label htmlFor="poTotalAmount">Total Amount (PKR)</Label>
@@ -1040,9 +1103,11 @@ export default function ProjectSiteForm() {
                     className="hidden"
                   />
                 </div>
+                </div>
               </div>
               <div className="space-y-3 rounded-lg border p-4">
                 <h3 className="font-semibold text-foreground">Deployment Team</h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="aviraPoStatus">PO Status</Label>
                   <Select
@@ -1078,7 +1143,7 @@ export default function ProjectSiteForm() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="aviraPoDate">PO Date</Label>
+                  <Label htmlFor="aviraPoDate">PO Issue Date</Label>
                   <Input
                     id="aviraPoDate"
                     type="date"
@@ -1086,9 +1151,11 @@ export default function ProjectSiteForm() {
                     onChange={(e) => setAviraPoDate(e.target.value)}
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="logisticsStatus">Logistics Status</Label>
-                  <Select value={logisticsStatus} onValueChange={setLogisticsStatus}>
+                  <Select value={logisticsStatus || undefined} onValueChange={setLogisticsStatus}>
                     <SelectTrigger id="logisticsStatus">
                       <SelectValue placeholder="Select logistics status" />
                     </SelectTrigger>
@@ -1102,6 +1169,25 @@ export default function ProjectSiteForm() {
                   </Select>
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="dispatchDate">Dispatch Date</Label>
+                  <Input
+                    id="dispatchDate"
+                    type="date"
+                    value={dispatchDate}
+                    onChange={(e) => setDispatchDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="receivedDate">Received Date</Label>
+                  <Input
+                    id="receivedDate"
+                    type="date"
+                    value={receivedDate}
+                    onChange={(e) => setReceivedDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
                   <Label htmlFor="dispatch-slip-upload">Upload Dispatch Slip</Label>
                   {(selectedDispatchSlip || dispatchSlipUrl) ? (
                     <div className="space-y-2">
@@ -1290,6 +1376,77 @@ export default function ProjectSiteForm() {
                   />
                 )}
               </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="timeline-pictures-upload">Status Pictures</Label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => document.getElementById("timeline-pictures-upload")?.click()}
+                  >
+                    Upload Pictures
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!siteId || timelinePictures.length === 0}
+                    title="Preview saved pictures"
+                    onClick={() => navigate(`/project-sites/${siteId}/${projectId || site?.project_id}/timeline-pictures`)}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Preview
+                  </Button>
+                </div>
+              </div>
+              <input
+                id="timeline-pictures-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleTimelinePicturesUpload}
+                className="hidden"
+              />
+              {timelinePictures.length + pendingTimelineFiles.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {timelinePictures.map((picture, index) => (
+                    <div key={`${picture.url}-${index}`} className="relative h-28 overflow-hidden rounded-md border">
+                      <img src={picture.url} alt={picture.name} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label={`Remove ${picture.name}`}
+                        onClick={() => setTimelinePictures((prev) => prev.filter((_, i) => i !== index))}
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-red-600 hover:bg-red-50"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {pendingTimelineFiles.map((file, index) => (
+                    <div key={`pending-${file.name}-${index}`} className="relative h-28 overflow-hidden rounded-md border border-dashed">
+                      {pendingTimelinePreviews[index] && (
+                        <img src={pendingTimelinePreviews[index]} alt={file.name} className="h-full w-full object-cover" />
+                      )}
+                      <span className="absolute bottom-1 left-1 rounded bg-background/90 px-1.5 py-0.5 text-[10px] font-medium">
+                        Not saved
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${file.name}`}
+                        onClick={() => setPendingTimelineFiles((prev) => prev.filter((_, i) => i !== index))}
+                        className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-red-600 hover:bg-red-50"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No pictures uploaded yet.</p>
+              )}
             </div>
           </CardContent>
         </Card>
