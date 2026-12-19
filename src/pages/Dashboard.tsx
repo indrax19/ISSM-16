@@ -13,9 +13,11 @@ import { FolderOpen, Package, ArrowDownToLine, ArrowUpFromLine } from "lucide-re
 import { CHART_COLORS } from "@/lib/colors";
 import { format } from "date-fns";
 import { ItemStatusChart, ItemsByCategoryChart, TransactionTrendChart } from "@/components/Dashboard/Charts";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { appUser } = useAuth();
   const subscribeCategories = useCallback(
     (callback: (data: Category[]) => void, onError?: (error: Error) => void) =>
       realtimeCategoriesAPI.subscribeAll(callback, onError),
@@ -154,7 +156,7 @@ export default function Dashboard() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <h1 className="text-3xl sm:text-4xl font-bold text-foreground text-center">
-        Good Morning, Avira Technologies
+        Good Morning, {appUser?.fullName}
       </h1>
     </div>
   );
