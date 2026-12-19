@@ -84,6 +84,8 @@ export interface ProjectTracking {
   poProcessedForDeployment?: boolean;
   aviraPoStatus?: string;
   aviraPoDate?: string;
+  dispatchDate?: string;
+  receivedDate?: string;
 
   // Project Timeline
   startDate: string;

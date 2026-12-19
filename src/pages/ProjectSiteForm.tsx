@@ -104,6 +104,8 @@ const siteSchema = z.object({
   poProcessedForDeployment: z.boolean().optional(),
   aviraPoStatus: z.string().trim().optional(),
   aviraPoDate: z.string().optional(),
+  dispatchDate: z.string().optional(),
+  receivedDate: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   timelineStatus: z.string().trim().optional(),
@@ -113,7 +115,7 @@ const siteSchema = z.object({
   remarks: z.string().trim().optional(),
 });
 
-const LOGISTICS_STATUS_OPTIONS = ["Pending Dispatch", "Dispatched", "In Transit", "Arrived at Destination", "Delayed – Logistics"];
+const LOGISTICS_STATUS_OPTIONS = ["In Person", "Private Transport", "Courier"];
 const PO_STATUS_OPTIONS = ["Issue", "Pending", "On Hold", "Pause", "Awaiting conformation", "Cancelled"];
 const toAmount = (value: string) => (value === "" ? null : Number(value));
 const PAYMENT_PERCENT_OPTIONS = [0, 25, 50, 75, 100];
@@ -162,7 +164,7 @@ export default function ProjectSiteForm() {
   const [pocTechnicalEmail, setPocTechnicalEmail] = useState("");
   const [projectStatus, setProjectStatus] = useState<string>("Not Yet Started");
   const [projectStatuses, setProjectStatuses] = useState<ProjectStatusValues>(EMPTY_PROJECT_STATUSES);
-  const [logisticsStatus, setLogisticsStatus] = useState<string>("Pending Dispatch");
+  const [logisticsStatus, setLogisticsStatus] = useState<string>("");
   const [poNumber, setPoNumber] = useState("");
   const [poStatus, setPoStatus] = useState("Pending");
   const [isManualPoStatus, setIsManualPoStatus] = useState(false);
@@ -181,6 +183,8 @@ export default function ProjectSiteForm() {
   const [aviraPoStatus, setAviraPoStatus] = useState("Pending");
   const [isManualAviraPoStatus, setIsManualAviraPoStatus] = useState(false);
   const [aviraPoDate, setAviraPoDate] = useState("");
+  const [dispatchDate, setDispatchDate] = useState("");
+  const [receivedDate, setReceivedDate] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [timelineStatus, setTimelineStatus] = useState("Complete");
@@ -286,7 +290,7 @@ export default function ProjectSiteForm() {
         systemLive: site.systemLive ?? isLegacyComplete,
         projectCompleted: site.projectCompleted ?? isLegacyComplete,
       });
-      setLogisticsStatus(site.logisticsStatus || "Pending Dispatch");
+      setLogisticsStatus(site.logisticsStatus || "");
       setPoNumber(site.poNumber || "");
       const savedPoStatus = site.poStatus || "";
       setPoStatus(savedPoStatus);
@@ -301,6 +305,8 @@ export default function ProjectSiteForm() {
       setAviraPoStatus(savedAviraPoStatus);
       setIsManualAviraPoStatus(Boolean(savedAviraPoStatus && !PO_STATUS_OPTIONS.includes(savedAviraPoStatus)));
       setAviraPoDate(site.aviraPoDate || "");
+      setDispatchDate(site.dispatchDate || "");
+      setReceivedDate(site.receivedDate || "");
       setStartDate(site.startDate || "");
       setEndDate(site.endDate || "");
       const savedTimelineStatus = site.timelineStatus || "Complete";
@@ -517,6 +523,8 @@ export default function ProjectSiteForm() {
         poProcessedForDeployment,
         aviraPoStatus: aviraPoStatus as any,
         aviraPoDate,
+        dispatchDate,
+        receivedDate,
         startDate,
         endDate,
         timelineStatus: timelineStatus as any,
@@ -1043,6 +1051,7 @@ export default function ProjectSiteForm() {
               </div>
               <div className="space-y-3 rounded-lg border p-4">
                 <h3 className="font-semibold text-foreground">Deployment Team</h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="aviraPoStatus">PO Status</Label>
                   <Select
@@ -1078,7 +1087,7 @@ export default function ProjectSiteForm() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="aviraPoDate">PO Date</Label>
+                  <Label htmlFor="aviraPoDate">PO Issue Date</Label>
                   <Input
                     id="aviraPoDate"
                     type="date"
@@ -1086,9 +1095,11 @@ export default function ProjectSiteForm() {
                     onChange={(e) => setAviraPoDate(e.target.value)}
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="logisticsStatus">Logistics Status</Label>
-                  <Select value={logisticsStatus} onValueChange={setLogisticsStatus}>
+                  <Select value={logisticsStatus || undefined} onValueChange={setLogisticsStatus}>
                     <SelectTrigger id="logisticsStatus">
                       <SelectValue placeholder="Select logistics status" />
                     </SelectTrigger>
@@ -1102,6 +1113,25 @@ export default function ProjectSiteForm() {
                   </Select>
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="dispatchDate">Dispatch Date</Label>
+                  <Input
+                    id="dispatchDate"
+                    type="date"
+                    value={dispatchDate}
+                    onChange={(e) => setDispatchDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="receivedDate">Received Date</Label>
+                  <Input
+                    id="receivedDate"
+                    type="date"
+                    value={receivedDate}
+                    onChange={(e) => setReceivedDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
                   <Label htmlFor="dispatch-slip-upload">Upload Dispatch Slip</Label>
                   {(selectedDispatchSlip || dispatchSlipUrl) ? (
                     <div className="space-y-2">
