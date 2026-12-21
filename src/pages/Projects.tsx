@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, Upload } from "lucide-react";
+import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, Upload, Bold, Italic, Underline } from "lucide-react";
+import { parseCertificateText } from "@/lib/certificateText";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +34,7 @@ export default function Projects() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [certificateText, setCertificateText] = useState(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
+  const certificateTextRef = useRef<HTMLTextAreaElement>(null);
   const [projectType, setProjectType] = useState("ISSM");
   const [isAddingType, setIsAddingType] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
@@ -321,6 +323,17 @@ export default function Projects() {
     setSelectedIconFile(null);
     setIconPreview("");
     setDialogOpen(true);
+  };
+
+  const applyCertificateFormat = (tag: "b" | "i" | "u") => {
+    const el = certificateTextRef.current;
+    if (!el) return;
+    const { selectionStart: start, selectionEnd: end, value } = el;
+    setCertificateText(`${value.slice(0, start)}<${tag}>${value.slice(start, end)}</${tag}>${value.slice(end)}`);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + tag.length + 2, end + tag.length + 2);
+    });
   };
 
   const toggleUserAssignment = (userId: string) => {
@@ -671,16 +684,38 @@ export default function Projects() {
                   Reset to default
                 </Button>
               </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Bold" onClick={() => applyCertificateFormat("b")}>
+                  <Bold className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Italic" onClick={() => applyCertificateFormat("i")}>
+                  <Italic className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Underline" onClick={() => applyCertificateFormat("u")}>
+                  <Underline className="h-4 w-4" />
+                </Button>
+              </div>
               <textarea
                 id="certText"
+                ref={certificateTextRef}
                 value={certificateText}
                 onChange={(e) => setCertificateText(e.target.value)}
                 rows={4}
                 maxLength={1000}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               />
+              <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+                {parseCertificateText(certificateText).map((segment, index) => (
+                  <span
+                    key={index}
+                    className={`${segment.bold ? "font-bold" : ""} ${segment.italic ? "italic" : ""} ${segment.underline ? "underline" : ""}`}
+                  >
+                    {segment.text}
+                  </span>
+                ))}
+              </div>
               <p className="text-xs text-slate-500">
-                {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
+                Select text and press B, I or U to format it. {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
               </p>
             </div>
             {isAdmin && (

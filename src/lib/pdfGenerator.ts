@@ -7,6 +7,7 @@ import { Challan } from "@/integrations/firebase/challanAPI";
 import { companyProfileAPI, subCategoriesAPI } from "@/integrations/firebase/firestore";
 import type { SslSubProject } from "@/integrations/firebase/sslSubProjectsAPI";
 import { addLogoToPDF } from "@/lib/pdfLogoHelper";
+import { hasCertificateFormatting, parseCertificateText } from "@/lib/certificateText";
 import { downloadHighQualityPDF } from "@/lib/pdfCompression";
 
 const formatCertificateDate = (dateString: string): string => {
@@ -858,7 +859,21 @@ certLines.forEach((line: string) => {
     yPosition = margin;
   }
 
-  if (boldText && line.includes(boldText)) {
+  if (hasCertificateFormatting(line)) {
+    let xCursor = margin;
+    parseCertificateText(line).forEach((segment) => {
+      const style = segment.bold && segment.italic ? "bolditalic" : segment.bold ? "bold" : segment.italic ? "italic" : "normal";
+      doc.setFont("helvetica", style);
+      doc.text(segment.text, xCursor, yPosition);
+      const width = doc.getTextWidth(segment.text);
+      if (segment.underline) {
+        doc.setLineWidth(0.2);
+        doc.line(xCursor, yPosition + 1, xCursor + width, yPosition + 1);
+      }
+      xCursor += width;
+    });
+    doc.setFont("helvetica", "normal");
+  } else if (boldText && line.includes(boldText)) {
     const parts = line.split(boldText);
 
     // Normal text before bold
