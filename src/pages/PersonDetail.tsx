@@ -710,10 +710,10 @@ export default function PersonDetail() {
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
                       <TableHead>POC Name / Contact</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in]">Scheduled Date</TableHead>
-                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in]">Completed Date</TableHead>
-                      <TableHead>Remarks</TableHead>
+                      <TableHead className="text-center">Status</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Scheduled Date</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Completed Date</TableHead>
+                      <TableHead className="text-center">Remarks</TableHead>
                       <TableHead className="w-20 text-right"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -734,41 +734,41 @@ export default function PersonDetail() {
                           <div className="font-medium">{site.poc_name || "—"}</div>
                           <div className="text-sm text-muted-foreground">{site.poc_contact || "—"}</div>
                         </TableCell>
-                        <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1">
+                        <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1 text-center">
                           <select
                             aria-label={`Status for ${site.site_name}`}
                             title={site.status}
                             value={site.status}
                             onChange={(event) => updateSiteStatusMutation.mutate({ siteId: site.id, status: event.target.value as (typeof PERSON_SITE_STATUSES)[number] })}
                             disabled={updateSiteStatusMutation.isPending}
-                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-1 text-xs"
+                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-1 text-center text-xs"
                           >
                             {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                           </select>
                         </TableCell>
-                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1">
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1 text-center">
                           {site.status === "Scheduled" ? (
                             <Input
                               type="date"
                               aria-label={`Schedule date for ${site.site_name}`}
                               value={site.scheduled_date || ""}
                               onChange={(event) => updateSiteScheduleMutation.mutate({ siteId: site.id, scheduled_date: event.target.value })}
-                              className="h-9 w-full min-w-0 px-2 text-xs"
+                              className="h-9 w-full min-w-0 px-2 text-center text-xs"
                             />
                           ) : "—"}
                         </TableCell>
-                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1">
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1 text-center">
                           {site.status === "Completed" ? (
                             <Input
                               type="date"
                               aria-label={`Completed date for ${site.site_name}`}
                               value={site.completed_date || ""}
                               onChange={(event) => updateSiteCompletedDateMutation.mutate({ siteId: site.id, completed_date: event.target.value })}
-                              className="h-9 w-full min-w-0 px-2 text-xs"
+                              className="h-9 w-full min-w-0 px-2 text-center text-xs"
                             />
                           ) : "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-center">
                           <Button variant="outline" size="sm" className="gap-1" onClick={() => { setRemarksSite(site); setSiteRemarkText(""); }}>
                             <MessageSquarePlus className="h-3.5 w-3.5" />
                             {site.remarks?.length || 0}
