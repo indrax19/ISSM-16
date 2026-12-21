@@ -392,7 +392,6 @@ export default function PersonDetail() {
 
   const issueMutation = useMutation({
     mutationFn: async () => {
-      const serialValue = issueSerialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       const parsed = issueItemSchema.parse({
         quantity_issued: parseInt(issueQuantity as string),
         recipient_name: recipientName,
@@ -409,8 +408,15 @@ export default function PersonDetail() {
 
       // Update item quantity by deducting the issued amount
       const newQuantity = item.quantity - parsed.quantity_issued;
+      const existingSerials = (item.serial_no || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const matchedSerials = issueSerialFields
+        .map((s) => s.trim())
+        .filter((s) => s && existingSerials.includes(s));
+      const remainingSerials = existingSerials.filter((s) => !matchedSerials.includes(s));
+      const serialValue = matchedSerials.join(", ");
       await personItemsAPI.update(issueItemId!, {
         quantity: newQuantity,
+        ...(matchedSerials.length > 0 ? { serial_no: remainingSerials.join(", ") } : {}),
       });
 
       // Create transaction log
