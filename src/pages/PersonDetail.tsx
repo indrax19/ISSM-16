@@ -709,7 +709,7 @@ export default function PersonDetail() {
                       <TableHead className="w-12">Sr.</TableHead>
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
-                      <TableHead>POC Name / Contact</TableHead>
+                      <TableHead className="w-[2in] min-w-[2in] max-w-[2in]">POC Name / Contact</TableHead>
                       <TableHead className="text-center">Status</TableHead>
                       <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Scheduled Date</TableHead>
                       <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Completed Date</TableHead>
@@ -730,7 +730,7 @@ export default function PersonDetail() {
                         <TableCell className="text-muted-foreground">{filteredSites.length - index}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
-                        <TableCell>
+                        <TableCell className="w-[2in] min-w-[2in] max-w-[2in] whitespace-normal break-words">
                           <div className="font-medium">{site.poc_name || "—"}</div>
                           <div className="text-sm text-muted-foreground">{site.poc_contact || "—"}</div>
                         </TableCell>
