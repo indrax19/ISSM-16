@@ -624,6 +624,7 @@ export default function PersonDetail() {
                     <TableRow>
                       <TableHead>Item Name</TableHead>
                       <TableHead>Quantity Issued</TableHead>
+                      <TableHead>Serial No.</TableHead>
                       <TableHead>Recipient Name</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Issued On</TableHead>
@@ -636,6 +637,7 @@ export default function PersonDetail() {
                       <TableRow key={transaction.id}>
                         <TableCell className="font-medium">{transaction.item_name}</TableCell>
                         <TableCell>{transaction.quantity_issued}</TableCell>
+                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">{transaction.serial_no || "—"}</TableCell>
                         <TableCell>{transaction.recipient_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{transaction.notes || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
