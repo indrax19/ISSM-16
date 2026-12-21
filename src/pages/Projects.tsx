@@ -14,7 +14,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, Upload, Bold, Italic, Underline } from "lucide-react";
-import { parseCertificateText } from "@/lib/certificateText";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -704,16 +703,6 @@ export default function Projects() {
                 maxLength={1000}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               />
-              <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
-                {parseCertificateText(certificateText).map((segment, index) => (
-                  <span
-                    key={index}
-                    className={`${segment.bold ? "font-bold" : ""} ${segment.italic ? "italic" : ""} ${segment.underline ? "underline" : ""}`}
-                  >
-                    {segment.text}
-                  </span>
-                ))}
-              </div>
               <p className="text-xs text-slate-500">
                 Select text and press B, I or U to format it. {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
               </p>
