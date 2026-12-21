@@ -534,6 +534,7 @@ export default function PersonDetail() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item Name</TableHead>
+                      <TableHead>Serial No.</TableHead>
                       <TableHead>Quantity</TableHead>
                       <TableHead>Notes</TableHead>
                       <TableHead>Added</TableHead>
@@ -544,6 +545,7 @@ export default function PersonDetail() {
                     {filtered.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.item_name}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{item.serial_no || "—"}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{item.notes || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
