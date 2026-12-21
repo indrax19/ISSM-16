@@ -532,6 +532,7 @@ export default function Sites() {
             <DialogTitle>{editId ? "Edit Project" : "New Project"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Project Name *</Label>
               <Input
@@ -540,16 +541,6 @@ export default function Sites() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Factory Technical Setup"
                 maxLength={100}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="desc">Description (optional)</Label>
-              <Input
-                id="desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief description of the project"
-                maxLength={500}
               />
             </div>
             <div className="space-y-2">
@@ -563,6 +554,17 @@ export default function Sites() {
                 <option value="ISSM">ISSM</option>
                 <option value="Obsidian">Obsidian</option>
               </select>
+            </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="desc">Description (optional)</Label>
+              <Input
+                id="desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Brief description of the project"
+                maxLength={500}
+              />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
