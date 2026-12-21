@@ -644,7 +644,8 @@ export async function generateDeploymentCertificatePDF(
   companyLogoUrl?: string,
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
-  issuerSignatureUrl?: string
+  issuerSignatureUrl?: string,
+  customCertificateText?: string
 ): Promise<Blob> {
   const doc = new jsPDF({
     orientation: "portrait",
@@ -839,7 +840,7 @@ const deploymentCompletionText = `This certifies the successful deployment and c
 const certText = certificateType === "sla"
   ? slaText
   : certificateType === "deployment-completion"
-  ? deploymentCompletionText
+  ? (customCertificateText?.trim() || deploymentCompletionText)
   : `This is to certify that the ${systemFullName} has been deployed at the undermentioned mill in accordance with the approved deployment scope of the relevant Sales Tax General Order and applicable regulatory requirements. The mentioned system, Electronic Monitoring of Production through Video Analytics, is operational.`;
 
 const boldText = certificateType === "sla" ? "" : systemFullName;
@@ -1205,7 +1206,8 @@ export async function downloadDeploymentCertificatePDF(
   profileId?: string,
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
-  issuerSignatureUrl?: string
+  issuerSignatureUrl?: string,
+  customCertificateText?: string
 ) {
   try {
     const blob = await generateDeploymentCertificatePDF(
@@ -1224,7 +1226,8 @@ export async function downloadDeploymentCertificatePDF(
       companyLogoUrl,
       certificateType,
       includeDigitalSignature,
-      issuerSignatureUrl
+      issuerSignatureUrl,
+      customCertificateText
     );
     const filenamePrefix = certificateType === "sla" ? "SLA_Certificate" : certificateType === "deployment-completion" ? "Deployment_Completion_Certificate" : "DeploymentCertificate";
     const filenameSource = certificateType === "sla" ? millName : companyName;

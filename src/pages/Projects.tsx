@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { parentProjectsAPI, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
+import { parentProjectsAPI, DEFAULT_DEPLOYMENT_COMPLETION_TEXT, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { projectTrackingAPI, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
 import { usersAPI, type User } from "@/integrations/firebase/usersAPI";
 import { realtimeParentProjectsAPI, realtimeProjectTrackingAPI } from "@/integrations/firebase/realtimeAPI";
@@ -32,6 +32,7 @@ export default function Projects() {
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [certificateText, setCertificateText] = useState(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
   const [projectType, setProjectType] = useState("ISSM");
   const [isAddingType, setIsAddingType] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
@@ -225,6 +226,7 @@ export default function Projects() {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           projectType: parsed.projectType,
+          deploymentCompletionText: certificateText.trim() || DEFAULT_DEPLOYMENT_COMPLETION_TEXT,
           ...(iconUrl ? { projectIconUrl: iconUrl } : {}),
           ...(isAdmin ? { assignedUsers } : {}),
         });
@@ -234,6 +236,7 @@ export default function Projects() {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           projectType: parsed.projectType,
+          deploymentCompletionText: certificateText.trim() || DEFAULT_DEPLOYMENT_COMPLETION_TEXT,
           assignedUsers: isAdmin ? assignedUsers : [],
         });
 
@@ -287,6 +290,7 @@ export default function Projects() {
     setEditId(null);
     setName("");
     setDescription("");
+    setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType(activeTab);
     setAssignedUsers([]);
     setSelectedIconFile(null);
@@ -297,6 +301,7 @@ export default function Projects() {
     setEditId(project.id || null);
     setName(project.name);
     setDescription(project.description || "");
+    setCertificateText(project.deploymentCompletionText || DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType((project as any).projectType || "ISSM");
     setAssignedUsers(project.assignedUsers || []);
     setUserSearchTerm("");
@@ -309,6 +314,7 @@ export default function Projects() {
     setEditId(null);
     setName("");
     setDescription("");
+    setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType(activeTab);
     setAssignedUsers([]);
     setUserSearchTerm("");
@@ -650,6 +656,28 @@ export default function Projects() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief description of the project"
                 maxLength={500}
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="certText">Deployment Completion Certificate Details</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-blue-600"
+                  onClick={() => setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT)}
+                >
+                  Reset to default
+                </Button>
+              </div>
+              <textarea
+                id="certText"
+                value={certificateText}
+                onChange={(e) => setCertificateText(e.target.value)}
+                rows={4}
+                maxLength={1000}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               />
             </div>
             {isAdmin && (
