@@ -398,7 +398,7 @@ export default function Projects() {
               </div>
 
               <div>
-                <h1 className="text-3xl font-bold md:text-4xl">Projects Tracking</h1>
+                <h1 className="text-3xl font-bold italic md:text-4xl">Projects Tracking</h1>
                 <p className="mt-2 max-w-2xl text-sm text-blue-50 md:text-base">
                   Manage and track all your projects and sites
                 </p>
@@ -421,7 +421,7 @@ export default function Projects() {
 
 
       <Card className="border border-slate-200 shadow-sm">
-        <CardContent className="p-6">
+        <CardContent className="p-6 md:p-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold text-slate-900">Search projects</p>
@@ -458,10 +458,10 @@ export default function Projects() {
 
         <TabsContent value={activeTab} className="mt-0">
           <Card className="overflow-hidden border border-slate-200 shadow-sm">
-            <CardHeader className="border-b bg-slate-50/80">
+            <CardHeader className="border-b bg-slate-50/80 px-6 py-5 md:px-8">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <CardTitle className="text-lg text-slate-900">Projects Overview</CardTitle>
+                  <CardTitle className="text-xl text-slate-900">Projects Overview</CardTitle>
                   <p className="mt-1 text-sm text-slate-500">
                     {visibleProjects.length} project{visibleProjects.length !== 1 ? "s" : ""} visible
                   </p>
@@ -473,7 +473,7 @@ export default function Projects() {
             </CardHeader>
             <CardContent className="p-0">
               {isLoading ? (
-                <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
                   {[1, 2, 3].map((i) => (
                     <Card key={i} className="animate-pulse">
                       <CardContent className="h-40" />
@@ -490,7 +490,7 @@ export default function Projects() {
                         </p>
                       </div>
                     )}
-                    <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
+                    <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
                       {visibleProjects.map((project: any) => (
                         <Card
                           key={project.id}
