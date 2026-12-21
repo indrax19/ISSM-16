@@ -940,6 +940,7 @@ export default function PersonDetail() {
             <DialogTitle>Issue Item</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
             <div className="space-y-2">
               <Label>Quantity to Issue *</Label>
               <Input
@@ -970,6 +971,7 @@ export default function PersonDetail() {
                   />
                 ))
               )}
+            </div>
             </div>
             <div className="space-y-2">
               <Label>Recipient Name *</Label>
