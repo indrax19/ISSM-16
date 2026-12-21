@@ -893,48 +893,56 @@ export default function PersonDetail() {
 
       {/* Edit Item Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Item</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Item Name *</Label>
-              <Input
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Camera, NVR, Monitor"
-                maxLength={100}
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+              <div className="space-y-2">
+                <Label htmlFor="edit-item-name">Item Name *</Label>
+                <Input
+                  id="edit-item-name"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Camera, NVR"
+                  maxLength={100}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-item-quantity">Quantity *</Label>
+                <Input
+                  id="edit-item-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="e.g. 4"
+                  min="1"
+                  max="1000"
+                  aria-invalid={isQuantityDecrease}
+                  aria-describedby={isQuantityDecrease ? "quantity-decrease-warning" : undefined}
+                />
+              </div>
             </div>
+            {isQuantityDecrease && <p id="quantity-decrease-warning" role="alert" className="text-sm font-medium text-amber-700">You can’t decrease this item’s quantity. Contact an administrator if the quantity needs correction.</p>}
             <div className="space-y-2">
-              <Label>Quantity *</Label>
-              <Input
-                type="number"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="e.g. 4"
-                min="1"
-                aria-invalid={isQuantityDecrease}
-                aria-describedby={isQuantityDecrease ? "quantity-decrease-warning" : undefined}
-              />
-              {isQuantityDecrease && <p id="quantity-decrease-warning" role="alert" className="text-sm font-medium text-amber-700">You can’t decrease this item’s quantity. Contact an administrator if the quantity needs correction.</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input
+              <Label htmlFor="edit-item-notes">Notes</Label>
+              <Textarea
+                id="edit-item-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional notes (optional)"
                 maxLength={500}
+                rows={3}
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending || isQuantityDecrease}>
+            <Button className="w-full sm:w-auto" onClick={() => editMutation.mutate()} disabled={editMutation.isPending || isQuantityDecrease}>
               {editMutation.isPending ? "Updating..." : "Update Item"}
             </Button>
           </DialogFooter>
