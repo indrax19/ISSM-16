@@ -935,7 +935,7 @@ export default function PersonDetail() {
 
       {/* Issue Item Dialog */}
       <Dialog open={issueOpen} onOpenChange={setIssueOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Issue Item</DialogTitle>
           </DialogHeader>
