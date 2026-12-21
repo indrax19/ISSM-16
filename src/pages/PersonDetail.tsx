@@ -20,7 +20,7 @@ import { z } from "zod";
 const addItemSchema = z.object({
   item_name: z.string().trim().min(1, "Item name required").max(100),
   serial_no: z.string().trim().max(100).optional(),
-  quantity: z.number().min(1, "Quantity must be at least 1"),
+  quantity: z.number().min(1, "Quantity must be at least 1").max(1000, "Quantity must be 1000 or less"),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -75,7 +75,10 @@ export default function PersonDetail() {
   const [itemName, setItemName] = useState("");
   const [quantity, setQuantity] = useState<number | string>("");
   const [notes, setNotes] = useState("");
-  const [serialNo, setSerialNo] = useState("");
+  const [serialNos, setSerialNos] = useState<string[]>([]);
+  const addQuantityValue = parseInt(quantity as string);
+  const serialCount = Number.isFinite(addQuantityValue) && addQuantityValue > 0 ? Math.min(addQuantityValue, 1000) : 0;
+  const serialFields = Array.from({ length: serialCount }, (_, i) => serialNos[i] ?? "");
   const [issueQuantity, setIssueQuantity] = useState<number | string>("");
   const [recipientName, setRecipientName] = useState("");
   const [issueNotes, setIssueNotes] = useState("");
@@ -140,9 +143,10 @@ export default function PersonDetail() {
 
   const addMutation = useMutation({
     mutationFn: async () => {
+      const serialValue = serialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       const parsed = addItemSchema.parse({
         item_name: itemName,
-        serial_no: serialNo || undefined,
+        serial_no: serialValue || undefined,
         quantity: parseInt(quantity as string),
         notes: notes || undefined,
       });
@@ -159,7 +163,7 @@ export default function PersonDetail() {
       toast.success("Item added");
       setAddOpen(false);
       setItemName("");
-      setSerialNo("");
+      setSerialNos([]);
       setQuantity("");
       setNotes("");
     },
@@ -800,24 +804,14 @@ export default function PersonDetail() {
             <DialogTitle>Add Item to {person?.name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="add-item-name">Item Name *</Label>
-              <Input
-                id="add-item-name"
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Camera, NVR, Monitor"
-                maxLength={100}
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
               <div className="space-y-2">
-                <Label htmlFor="add-item-serial">Serial No.</Label>
+                <Label htmlFor="add-item-name">Item Name *</Label>
                 <Input
-                  id="add-item-serial"
-                  value={serialNo}
-                  onChange={(e) => setSerialNo(e.target.value)}
-                  placeholder="e.g. SN-102938"
+                  id="add-item-name"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Camera, NVR"
                   maxLength={100}
                 />
               </div>
@@ -831,7 +825,29 @@ export default function PersonDetail() {
                   onChange={(e) => setQuantity(e.target.value)}
                   placeholder="e.g. 4"
                   min="1"
+                  max="1000"
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Serial No.</Label>
+                {serialFields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+                ) : (
+                  serialFields.map((value, index) => (
+                    <Input
+                      key={index}
+                      aria-label={`Serial number ${index + 1}`}
+                      value={value}
+                      onChange={(e) => {
+                        const next = [...serialFields];
+                        next[index] = e.target.value;
+                        setSerialNos(next);
+                      }}
+                      placeholder={`Serial ${index + 1}`}
+                      maxLength={100}
+                    />
+                  ))
+                )}
               </div>
             </div>
             <div className="space-y-2">
