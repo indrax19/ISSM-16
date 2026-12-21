@@ -81,6 +81,10 @@ export default function PersonDetail() {
   const serialFields = Array.from({ length: serialCount }, (_, i) => serialNos[i] ?? "");
   const [issueQuantity, setIssueQuantity] = useState<number | string>("");
   const [issueSerialNos, setIssueSerialNos] = useState<string[]>([]);
+  const [editSerialNos, setEditSerialNos] = useState<string[]>([]);
+  const editQuantityValue = parseInt(quantity as string);
+  const editSerialCount = Number.isFinite(editQuantityValue) && editQuantityValue > 0 ? Math.min(editQuantityValue, 1000) : 0;
+  const editSerialFields = Array.from({ length: editSerialCount }, (_, i) => editSerialNos[i] ?? "");
   const issueQuantityValue = parseInt(issueQuantity as string);
   const issueSerialCount = Number.isFinite(issueQuantityValue) && issueQuantityValue > 0 ? Math.min(issueQuantityValue, 1000) : 0;
   const issueSerialFields = Array.from({ length: issueSerialCount }, (_, i) => issueSerialNos[i] ?? "");
@@ -189,9 +193,11 @@ export default function PersonDetail() {
       if (!isAdmin && parsed.quantity < existingItem.quantity) {
         throw new Error("You can only increase an item's quantity");
       }
+      const serialValue = editSerialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       await personItemsAPI.update(editItemId!, {
         item_name: parsed.item_name,
         quantity: parsed.quantity,
+        serial_no: serialValue,
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
     },
@@ -203,6 +209,7 @@ export default function PersonDetail() {
       setItemName("");
       setQuantity("");
       setNotes("");
+      setEditSerialNos([]);
     },
     onError: (err: any) => {
       if (err.message === "You can only increase an item's quantity") {
@@ -463,6 +470,7 @@ export default function PersonDetail() {
     setItemName(item.item_name);
     setQuantity(item.quantity);
     setNotes(item.notes || "");
+    setEditSerialNos((item.serial_no || "").split(",").map((s: string) => s.trim()).filter(Boolean));
     setEditOpen(true);
   };
 
@@ -898,7 +906,7 @@ export default function PersonDetail() {
             <DialogTitle>Edit Item</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
               <div className="space-y-2">
                 <Label htmlFor="edit-item-name">Item Name *</Label>
                 <Input
@@ -923,6 +931,27 @@ export default function PersonDetail() {
                   aria-invalid={isQuantityDecrease}
                   aria-describedby={isQuantityDecrease ? "quantity-decrease-warning" : undefined}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Serial No.</Label>
+                {editSerialFields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+                ) : (
+                  editSerialFields.map((value, index) => (
+                    <Input
+                      key={index}
+                      aria-label={`Serial number ${index + 1}`}
+                      value={value}
+                      onChange={(e) => {
+                        const next = [...editSerialFields];
+                        next[index] = e.target.value;
+                        setEditSerialNos(next);
+                      }}
+                      placeholder={`Serial ${index + 1}`}
+                      maxLength={100}
+                    />
+                  ))
+                )}
               </div>
             </div>
             {isQuantityDecrease && <p id="quantity-decrease-warning" role="alert" className="text-sm font-medium text-amber-700">You can’t decrease this item’s quantity. Contact an administrator if the quantity needs correction.</p>}
