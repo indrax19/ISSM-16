@@ -433,7 +433,8 @@ export default function ProjectDetail() {
             selectedCompanyProfile,
             certificateFormData.certificate_type as NonNullable<DeploymentCertificate["certificate_type"]>,
             false,
-            userSignatureUrl || undefined
+            userSignatureUrl || undefined,
+            (project as any)?.deploymentCompletionText
           );
           toast.success("Certificate PDF downloaded!");
         } catch (error) {

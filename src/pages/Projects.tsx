@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { parentProjectsAPI, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
+import { parentProjectsAPI, DEFAULT_DEPLOYMENT_COMPLETION_TEXT, type ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { projectTrackingAPI, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
 import { usersAPI, type User } from "@/integrations/firebase/usersAPI";
 import { realtimeParentProjectsAPI, realtimeProjectTrackingAPI } from "@/integrations/firebase/realtimeAPI";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, Upload } from "lucide-react";
+import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, Upload, Bold, Italic, Underline } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +32,8 @@ export default function Projects() {
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [certificateText, setCertificateText] = useState(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
+  const certificateTextRef = useRef<HTMLTextAreaElement>(null);
   const [projectType, setProjectType] = useState("ISSM");
   const [isAddingType, setIsAddingType] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
@@ -225,6 +227,7 @@ export default function Projects() {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           projectType: parsed.projectType,
+          deploymentCompletionText: certificateText.trim() || DEFAULT_DEPLOYMENT_COMPLETION_TEXT,
           ...(iconUrl ? { projectIconUrl: iconUrl } : {}),
           ...(isAdmin ? { assignedUsers } : {}),
         });
@@ -234,6 +237,7 @@ export default function Projects() {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           projectType: parsed.projectType,
+          deploymentCompletionText: certificateText.trim() || DEFAULT_DEPLOYMENT_COMPLETION_TEXT,
           assignedUsers: isAdmin ? assignedUsers : [],
         });
 
@@ -287,6 +291,7 @@ export default function Projects() {
     setEditId(null);
     setName("");
     setDescription("");
+    setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType(activeTab);
     setAssignedUsers([]);
     setSelectedIconFile(null);
@@ -297,6 +302,7 @@ export default function Projects() {
     setEditId(project.id || null);
     setName(project.name);
     setDescription(project.description || "");
+    setCertificateText(project.deploymentCompletionText || DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType((project as any).projectType || "ISSM");
     setAssignedUsers(project.assignedUsers || []);
     setUserSearchTerm("");
@@ -309,12 +315,24 @@ export default function Projects() {
     setEditId(null);
     setName("");
     setDescription("");
+    setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setProjectType(activeTab);
     setAssignedUsers([]);
     setUserSearchTerm("");
     setSelectedIconFile(null);
     setIconPreview("");
     setDialogOpen(true);
+  };
+
+  const applyCertificateFormat = (tag: "b" | "i" | "u") => {
+    const el = certificateTextRef.current;
+    if (!el) return;
+    const { selectionStart: start, selectionEnd: end, value } = el;
+    setCertificateText(`${value.slice(0, start)}<${tag}>${value.slice(start, end)}</${tag}>${value.slice(end)}`);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + tag.length + 2, end + tag.length + 2);
+    });
   };
 
   const toggleUserAssignment = (userId: string) => {
@@ -392,7 +410,7 @@ export default function Projects() {
               </div>
 
               <div>
-                <h1 className="text-3xl font-bold md:text-4xl">Projects Tracking</h1>
+                <h1 className="text-3xl font-bold italic md:text-4xl">Projects Tracking</h1>
                 <p className="mt-2 max-w-2xl text-sm text-blue-50 md:text-base">
                   Manage and track all your projects and sites
                 </p>
@@ -415,7 +433,7 @@ export default function Projects() {
 
 
       <Card className="border border-slate-200 shadow-sm">
-        <CardContent className="p-6">
+        <CardContent className="p-6 md:p-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-sm font-semibold text-slate-900">Search projects</p>
@@ -452,10 +470,10 @@ export default function Projects() {
 
         <TabsContent value={activeTab} className="mt-0">
           <Card className="overflow-hidden border border-slate-200 shadow-sm">
-            <CardHeader className="border-b bg-slate-50/80">
+            <CardHeader className="border-b bg-slate-50/80 px-6 py-5 md:px-8">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <CardTitle className="text-lg text-slate-900">Projects Overview</CardTitle>
+                  <CardTitle className="text-xl text-slate-900">Projects Overview</CardTitle>
                   <p className="mt-1 text-sm text-slate-500">
                     {visibleProjects.length} project{visibleProjects.length !== 1 ? "s" : ""} visible
                   </p>
@@ -467,7 +485,7 @@ export default function Projects() {
             </CardHeader>
             <CardContent className="p-0">
               {isLoading ? (
-                <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
                   {[1, 2, 3].map((i) => (
                     <Card key={i} className="animate-pulse">
                       <CardContent className="h-40" />
@@ -484,7 +502,7 @@ export default function Projects() {
                         </p>
                       </div>
                     )}
-                    <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
+                    <div className="grid gap-6 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
                       {visibleProjects.map((project: any) => (
                         <Card
                           key={project.id}
@@ -578,12 +596,12 @@ export default function Projects() {
 
       {/* Create/Edit Project Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl lg:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{editId ? "Edit Project" : "New Project"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Project Name *</Label>
                 <Input
@@ -651,6 +669,43 @@ export default function Projects() {
                 placeholder="Brief description of the project"
                 maxLength={500}
               />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="certText">Deployment Completion Certificate Details</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-blue-600"
+                  onClick={() => setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT)}
+                >
+                  Reset to default
+                </Button>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Bold" onClick={() => applyCertificateFormat("b")}>
+                  <Bold className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Italic" onClick={() => applyCertificateFormat("i")}>
+                  <Italic className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Underline" onClick={() => applyCertificateFormat("u")}>
+                  <Underline className="h-4 w-4" />
+                </Button>
+              </div>
+              <textarea
+                id="certText"
+                ref={certificateTextRef}
+                value={certificateText}
+                onChange={(e) => setCertificateText(e.target.value)}
+                rows={4}
+                maxLength={1000}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              />
+              <p className="text-xs text-slate-500">
+                Select text and press B, I or U to format it. {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
+              </p>
             </div>
             {isAdmin && (
               <div className="space-y-2">

@@ -7,6 +7,7 @@ import { Challan } from "@/integrations/firebase/challanAPI";
 import { companyProfileAPI, subCategoriesAPI } from "@/integrations/firebase/firestore";
 import type { SslSubProject } from "@/integrations/firebase/sslSubProjectsAPI";
 import { addLogoToPDF } from "@/lib/pdfLogoHelper";
+import { hasCertificateFormatting, parseCertificateText } from "@/lib/certificateText";
 import { downloadHighQualityPDF } from "@/lib/pdfCompression";
 
 const formatCertificateDate = (dateString: string): string => {
@@ -644,7 +645,8 @@ export async function generateDeploymentCertificatePDF(
   companyLogoUrl?: string,
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
-  issuerSignatureUrl?: string
+  issuerSignatureUrl?: string,
+  customCertificateText?: string
 ): Promise<Blob> {
   const doc = new jsPDF({
     orientation: "portrait",
@@ -839,7 +841,11 @@ const deploymentCompletionText = `This certifies the successful deployment and c
 const certText = certificateType === "sla"
   ? slaText
   : certificateType === "deployment-completion"
-  ? deploymentCompletionText
+  ? (customCertificateText?.trim()
+      ? customCertificateText
+          .replace(/\{MILL_NAME\}/g, millName || companyName || "the listed site")
+          .replace(/\{DATE\}/g, formattedDeploymentDate)
+      : deploymentCompletionText)
   : `This is to certify that the ${systemFullName} has been deployed at the undermentioned mill in accordance with the approved deployment scope of the relevant Sales Tax General Order and applicable regulatory requirements. The mentioned system, Electronic Monitoring of Production through Video Analytics, is operational.`;
 
 const boldText = certificateType === "sla" ? "" : systemFullName;
@@ -853,7 +859,21 @@ certLines.forEach((line: string) => {
     yPosition = margin;
   }
 
-  if (boldText && line.includes(boldText)) {
+  if (hasCertificateFormatting(line)) {
+    let xCursor = margin;
+    parseCertificateText(line).forEach((segment) => {
+      const style = segment.bold && segment.italic ? "bolditalic" : segment.bold ? "bold" : segment.italic ? "italic" : "normal";
+      doc.setFont("helvetica", style);
+      doc.text(segment.text, xCursor, yPosition);
+      const width = doc.getTextWidth(segment.text);
+      if (segment.underline) {
+        doc.setLineWidth(0.2);
+        doc.line(xCursor, yPosition + 1, xCursor + width, yPosition + 1);
+      }
+      xCursor += width;
+    });
+    doc.setFont("helvetica", "normal");
+  } else if (boldText && line.includes(boldText)) {
     const parts = line.split(boldText);
 
     // Normal text before bold
@@ -1205,7 +1225,8 @@ export async function downloadDeploymentCertificatePDF(
   profileId?: string,
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
-  issuerSignatureUrl?: string
+  issuerSignatureUrl?: string,
+  customCertificateText?: string
 ) {
   try {
     const blob = await generateDeploymentCertificatePDF(
@@ -1224,7 +1245,8 @@ export async function downloadDeploymentCertificatePDF(
       companyLogoUrl,
       certificateType,
       includeDigitalSignature,
-      issuerSignatureUrl
+      issuerSignatureUrl,
+      customCertificateText
     );
     const filenamePrefix = certificateType === "sla" ? "SLA_Certificate" : certificateType === "deployment-completion" ? "Deployment_Completion_Certificate" : "DeploymentCertificate";
     const filenameSource = certificateType === "sla" ? millName : companyName;

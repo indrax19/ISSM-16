@@ -14,6 +14,9 @@ import {
 } from "firebase/firestore";
 import { removeUndefined, handleFirestoreError } from "./utils";
 
+export const DEFAULT_DEPLOYMENT_COMPLETION_TEXT =
+  "This certifies the successful deployment and completion of the Digital Eye AI-Based Video Analytics System at {MILL_NAME}, effective from {DATE}.";
+
 export interface ParentProject {
   id?: string;
   name: string;
@@ -21,6 +24,7 @@ export interface ParentProject {
   projectType?: string;
   assignedUsers?: string[]; // Array of user IDs who can view/edit this project
   projectIconUrl?: string;
+  deploymentCompletionText?: string;
   module?: "project-tracking" | "outreach";
   created_at?: string;
   updated_at?: string;
@@ -76,6 +80,7 @@ export const parentProjectsAPI = {
         ...(projectData.description ? { description: projectData.description } : {}),
         ...(projectData.projectType ? { projectType: projectData.projectType } : { projectType: "ISSM" }),
         ...(projectData.projectIconUrl ? { projectIconUrl: projectData.projectIconUrl } : {}),
+        ...(projectData.deploymentCompletionText ? { deploymentCompletionText: projectData.deploymentCompletionText } : {}),
         ...(projectData.module ? { module: projectData.module } : {}),
         assignedUsers: projectData.assignedUsers || [],
         created_at: new Date().toISOString(),
@@ -100,6 +105,7 @@ export const parentProjectsAPI = {
         ...(projectData.description !== undefined ? { description: projectData.description } : {}),
         ...(projectData.projectType !== undefined ? { projectType: projectData.projectType } : {}),
         ...(projectData.projectIconUrl !== undefined ? { projectIconUrl: projectData.projectIconUrl } : {}),
+        ...(projectData.deploymentCompletionText !== undefined ? { deploymentCompletionText: projectData.deploymentCompletionText } : {}),
         ...(projectData.module !== undefined ? { module: projectData.module } : {}),
         ...(projectData.assignedUsers !== undefined ? { assignedUsers: projectData.assignedUsers } : {}),
         updated_at: new Date().toISOString(),

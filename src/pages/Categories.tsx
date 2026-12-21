@@ -368,7 +368,7 @@ export default function Categories() {
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Manage product categories and sub categories</p>
         </div>
         <div className="flex gap-1.5 sm:gap-2 flex-shrink-0">
-          <Button variant="outline" onClick={() => setSearchOpen(true)} className="gap-1.5 sm:gap-2 text-xs sm:text-sm h-9 sm:h-10 px-2 sm:px-4">
+          <Button variant="outline" onClick={() => setSearchOpen(true)} className="gap-1.5 sm:gap-2 text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-5 min-w-[6.5rem] sm:min-w-[8rem]">
             <Search className="h-4 w-4" />
             <span className="hidden sm:inline">Search</span>
             <span className="sm:hidden">Search</span>

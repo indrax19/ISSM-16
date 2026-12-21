@@ -21,6 +21,7 @@ export interface TechnicalProject {
   assignedUsers?: string[]; // Array of user IDs who can view/edit this project
   iconUrl?: string;
   category?: "ISSM" | "Obsidian"; // Project category/type
+  deploymentCompletionText?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -71,6 +72,7 @@ export const technicalProjectsAPI = {
         ...(projectData.description ? { description: projectData.description } : {}),
         ...(projectData.iconUrl ? { iconUrl: projectData.iconUrl } : {}),
         ...(projectData.category ? { category: projectData.category } : {}),
+        ...(projectData.deploymentCompletionText ? { deploymentCompletionText: projectData.deploymentCompletionText } : {}),
         assignedUsers: projectData.assignedUsers || [],
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -94,6 +96,7 @@ export const technicalProjectsAPI = {
         ...(projectData.description !== undefined ? { description: projectData.description } : {}),
         ...(projectData.iconUrl !== undefined ? { iconUrl: projectData.iconUrl } : {}),
         ...(projectData.category !== undefined ? { category: projectData.category } : {}),
+        ...(projectData.deploymentCompletionText !== undefined ? { deploymentCompletionText: projectData.deploymentCompletionText } : {}),
         ...(projectData.assignedUsers !== undefined ? { assignedUsers: projectData.assignedUsers } : {}),
         updated_at: new Date().toISOString(),
       });

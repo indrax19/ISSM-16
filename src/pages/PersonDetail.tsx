@@ -19,7 +19,8 @@ import { z } from "zod";
 
 const addItemSchema = z.object({
   item_name: z.string().trim().min(1, "Item name required").max(100),
-  quantity: z.number().min(1, "Quantity must be at least 1"),
+  serial_no: z.string().trim().max(100).optional(),
+  quantity: z.number().min(1, "Quantity must be at least 1").max(1000, "Quantity must be 1000 or less"),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -74,7 +75,19 @@ export default function PersonDetail() {
   const [itemName, setItemName] = useState("");
   const [quantity, setQuantity] = useState<number | string>("");
   const [notes, setNotes] = useState("");
+  const [serialNos, setSerialNos] = useState<string[]>([]);
+  const addQuantityValue = parseInt(quantity as string);
+  const serialCount = Number.isFinite(addQuantityValue) && addQuantityValue > 0 ? Math.min(addQuantityValue, 1000) : 0;
+  const serialFields = Array.from({ length: serialCount }, (_, i) => serialNos[i] ?? "");
   const [issueQuantity, setIssueQuantity] = useState<number | string>("");
+  const [issueSerialNos, setIssueSerialNos] = useState<string[]>([]);
+  const [editSerialNos, setEditSerialNos] = useState<string[]>([]);
+  const editQuantityValue = parseInt(quantity as string);
+  const editSerialCount = Number.isFinite(editQuantityValue) && editQuantityValue > 0 ? Math.min(editQuantityValue, 1000) : 0;
+  const editSerialFields = Array.from({ length: editSerialCount }, (_, i) => editSerialNos[i] ?? "");
+  const issueQuantityValue = parseInt(issueQuantity as string);
+  const issueSerialCount = Number.isFinite(issueQuantityValue) && issueQuantityValue > 0 ? Math.min(issueQuantityValue, 1000) : 0;
+  const issueSerialFields = Array.from({ length: issueSerialCount }, (_, i) => issueSerialNos[i] ?? "");
   const [recipientName, setRecipientName] = useState("");
   const [issueNotes, setIssueNotes] = useState("");
   const [filter, setFilter] = useState("");
@@ -138,14 +151,17 @@ export default function PersonDetail() {
 
   const addMutation = useMutation({
     mutationFn: async () => {
+      const serialValue = serialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       const parsed = addItemSchema.parse({
         item_name: itemName,
+        serial_no: serialValue || undefined,
         quantity: parseInt(quantity as string),
         notes: notes || undefined,
       });
       await personItemsAPI.create({
         person_id: id!,
         item_name: parsed.item_name,
+        ...(parsed.serial_no ? { serial_no: parsed.serial_no } : {}),
         quantity: parsed.quantity,
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
@@ -155,6 +171,7 @@ export default function PersonDetail() {
       toast.success("Item added");
       setAddOpen(false);
       setItemName("");
+      setSerialNos([]);
       setQuantity("");
       setNotes("");
     },
@@ -176,9 +193,11 @@ export default function PersonDetail() {
       if (!isAdmin && parsed.quantity < existingItem.quantity) {
         throw new Error("You can only increase an item's quantity");
       }
+      const serialValue = editSerialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       await personItemsAPI.update(editItemId!, {
         item_name: parsed.item_name,
         quantity: parsed.quantity,
+        serial_no: serialValue,
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
     },
@@ -190,6 +209,7 @@ export default function PersonDetail() {
       setItemName("");
       setQuantity("");
       setNotes("");
+      setEditSerialNos([]);
     },
     onError: (err: any) => {
       if (err.message === "You can only increase an item's quantity") {
@@ -395,8 +415,15 @@ export default function PersonDetail() {
 
       // Update item quantity by deducting the issued amount
       const newQuantity = item.quantity - parsed.quantity_issued;
+      const existingSerials = (item.serial_no || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const matchedSerials = issueSerialFields
+        .map((s) => s.trim())
+        .filter((s) => s && existingSerials.includes(s));
+      const remainingSerials = existingSerials.filter((s) => !matchedSerials.includes(s));
+      const serialValue = matchedSerials.join(", ");
       await personItemsAPI.update(issueItemId!, {
         quantity: newQuantity,
+        ...(matchedSerials.length > 0 ? { serial_no: remainingSerials.join(", ") } : {}),
       });
 
       // Create transaction log
@@ -406,6 +433,7 @@ export default function PersonDetail() {
         item_name: item.item_name,
         quantity_issued: parsed.quantity_issued,
         recipient_name: parsed.recipient_name,
+        ...(serialValue ? { serial_no: serialValue } : {}),
         created_by: appUser?.fullName || appUser?.email || "Unknown User",
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
@@ -417,6 +445,7 @@ export default function PersonDetail() {
       setIssueOpen(false);
       setIssueItemId(null);
       setIssueQuantity("");
+      setIssueSerialNos([]);
       setRecipientName("");
       setIssueNotes("");
     },
@@ -441,12 +470,14 @@ export default function PersonDetail() {
     setItemName(item.item_name);
     setQuantity(item.quantity);
     setNotes(item.notes || "");
+    setEditSerialNos((item.serial_no || "").split(",").map((s: string) => s.trim()).filter(Boolean));
     setEditOpen(true);
   };
 
   const openIssue = (item: any) => {
     setIssueItemId(item.id);
     setIssueQuantity("");
+    setIssueSerialNos([]);
     setRecipientName("");
     setIssueNotes("");
     setIssueOpen(true);
@@ -524,8 +555,9 @@ export default function PersonDetail() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Item Name</TableHead>
-                      <TableHead>Quantity</TableHead>
+                      <TableHead className="w-[3in] whitespace-normal">Item Name</TableHead>
+                      <TableHead className="w-[1.5in] whitespace-normal">Quantity</TableHead>
+                      <TableHead className="w-[4in] whitespace-normal">Serial No.</TableHead>
                       <TableHead>Notes</TableHead>
                       <TableHead>Added</TableHead>
                       <TableHead className="w-28 text-right"><span className="sr-only">Actions</span></TableHead>
@@ -534,8 +566,9 @@ export default function PersonDetail() {
                   <TableBody>
                     {filtered.map((item) => (
                       <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.item_name}</TableCell>
-                        <TableCell>{item.quantity}</TableCell>
+                        <TableCell className="whitespace-normal break-words font-medium">{item.item_name}</TableCell>
+                        <TableCell className="whitespace-normal">{item.quantity}</TableCell>
+                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">{item.serial_no || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{item.notes || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {format(new Date(item.created_at), "MMM d, yyyy")}
@@ -599,6 +632,7 @@ export default function PersonDetail() {
                     <TableRow>
                       <TableHead>Item Name</TableHead>
                       <TableHead>Quantity Issued</TableHead>
+                      <TableHead>Serial No.</TableHead>
                       <TableHead>Recipient Name</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Issued On</TableHead>
@@ -611,6 +645,7 @@ export default function PersonDetail() {
                       <TableRow key={transaction.id}>
                         <TableCell className="font-medium">{transaction.item_name}</TableCell>
                         <TableCell>{transaction.quantity_issued}</TableCell>
+                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">{transaction.serial_no || "—"}</TableCell>
                         <TableCell>{transaction.recipient_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{transaction.notes || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
@@ -674,11 +709,11 @@ export default function PersonDetail() {
                       <TableHead className="w-12">Sr.</TableHead>
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
-                      <TableHead>POC Name / Contact</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Scheduled Date</TableHead>
-                      <TableHead>Completed Date</TableHead>
-                      <TableHead>Remarks</TableHead>
+                      <TableHead className="w-[2in] min-w-[2in] max-w-[2in]">POC Name / Contact</TableHead>
+                      <TableHead className="text-center">Status</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Scheduled Date</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Completed Date</TableHead>
+                      <TableHead className="text-center">Remarks</TableHead>
                       <TableHead className="w-20 text-right"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -695,45 +730,45 @@ export default function PersonDetail() {
                         <TableCell className="text-muted-foreground">{filteredSites.length - index}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
-                        <TableCell>
+                        <TableCell className="w-[2in] min-w-[2in] max-w-[2in] whitespace-normal break-words">
                           <div className="font-medium">{site.poc_name || "—"}</div>
                           <div className="text-sm text-muted-foreground">{site.poc_contact || "—"}</div>
                         </TableCell>
-                        <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1">
+                        <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1 text-center">
                           <select
                             aria-label={`Status for ${site.site_name}`}
                             title={site.status}
                             value={site.status}
                             onChange={(event) => updateSiteStatusMutation.mutate({ siteId: site.id, status: event.target.value as (typeof PERSON_SITE_STATUSES)[number] })}
                             disabled={updateSiteStatusMutation.isPending}
-                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-1 text-xs"
+                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-1 text-center text-xs"
                           >
                             {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                           </select>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1 text-center">
                           {site.status === "Scheduled" ? (
                             <Input
                               type="date"
                               aria-label={`Schedule date for ${site.site_name}`}
                               value={site.scheduled_date || ""}
                               onChange={(event) => updateSiteScheduleMutation.mutate({ siteId: site.id, scheduled_date: event.target.value })}
-                              className="min-w-36"
+                              className="h-9 w-full min-w-0 px-2 text-center text-xs"
                             />
                           ) : "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1 text-center">
                           {site.status === "Completed" ? (
                             <Input
                               type="date"
                               aria-label={`Completed date for ${site.site_name}`}
                               value={site.completed_date || ""}
                               onChange={(event) => updateSiteCompletedDateMutation.mutate({ siteId: site.id, completed_date: event.target.value })}
-                              className="min-w-36"
+                              className="h-9 w-full min-w-0 px-2 text-center text-xs"
                             />
                           ) : "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-center">
                           <Button variant="outline" size="sm" className="gap-1" onClick={() => { setRemarksSite(site); setSiteRemarkText(""); }}>
                             <MessageSquarePlus className="h-3.5 w-3.5" />
                             {site.remarks?.length || 0}
@@ -790,45 +825,74 @@ export default function PersonDetail() {
 
       {/* Add Item Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add Item to {person?.name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Item Name *</Label>
-              <Input
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Camera, NVR, Monitor"
-                maxLength={100}
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
+              <div className="space-y-2">
+                <Label htmlFor="add-item-name">Item Name *</Label>
+                <Input
+                  id="add-item-name"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Camera, NVR"
+                  maxLength={100}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-item-quantity">Quantity *</Label>
+                <Input
+                  id="add-item-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="e.g. 4"
+                  min="1"
+                  max="1000"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Serial No.</Label>
+                {serialFields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+                ) : (
+                  serialFields.map((value, index) => (
+                    <Input
+                      key={index}
+                      aria-label={`Serial number ${index + 1}`}
+                      value={value}
+                      onChange={(e) => {
+                        const next = [...serialFields];
+                        next[index] = e.target.value;
+                        setSerialNos(next);
+                      }}
+                      placeholder={`Serial ${index + 1}`}
+                      maxLength={100}
+                    />
+                  ))
+                )}
+              </div>
             </div>
             <div className="space-y-2">
-              <Label>Quantity *</Label>
-              <Input
-                type="number"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="e.g. 4"
-                min="1"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input
+              <Label htmlFor="add-item-notes">Notes</Label>
+              <Textarea
+                id="add-item-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional notes (optional)"
                 maxLength={500}
+                rows={3}
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setAddOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
               {addMutation.isPending ? "Adding..." : "Add Item"}
             </Button>
           </DialogFooter>
@@ -837,48 +901,77 @@ export default function PersonDetail() {
 
       {/* Edit Item Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Item</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Item Name *</Label>
-              <Input
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Camera, NVR, Monitor"
-                maxLength={100}
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
+              <div className="space-y-2">
+                <Label htmlFor="edit-item-name">Item Name *</Label>
+                <Input
+                  id="edit-item-name"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Camera, NVR"
+                  maxLength={100}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-item-quantity">Quantity *</Label>
+                <Input
+                  id="edit-item-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="e.g. 4"
+                  min="1"
+                  max="1000"
+                  aria-invalid={isQuantityDecrease}
+                  aria-describedby={isQuantityDecrease ? "quantity-decrease-warning" : undefined}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Serial No.</Label>
+                {editSerialFields.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+                ) : (
+                  editSerialFields.map((value, index) => (
+                    <Input
+                      key={index}
+                      aria-label={`Serial number ${index + 1}`}
+                      value={value}
+                      onChange={(e) => {
+                        const next = [...editSerialFields];
+                        next[index] = e.target.value;
+                        setEditSerialNos(next);
+                      }}
+                      placeholder={`Serial ${index + 1}`}
+                      maxLength={100}
+                    />
+                  ))
+                )}
+              </div>
             </div>
+            {isQuantityDecrease && <p id="quantity-decrease-warning" role="alert" className="text-sm font-medium text-amber-700">You can’t decrease this item’s quantity. Contact an administrator if the quantity needs correction.</p>}
             <div className="space-y-2">
-              <Label>Quantity *</Label>
-              <Input
-                type="number"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="e.g. 4"
-                min="1"
-                aria-invalid={isQuantityDecrease}
-                aria-describedby={isQuantityDecrease ? "quantity-decrease-warning" : undefined}
-              />
-              {isQuantityDecrease && <p id="quantity-decrease-warning" role="alert" className="text-sm font-medium text-amber-700">You can’t decrease this item’s quantity. Contact an administrator if the quantity needs correction.</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input
+              <Label htmlFor="edit-item-notes">Notes</Label>
+              <Textarea
+                id="edit-item-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional notes (optional)"
                 maxLength={500}
+                rows={3}
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending || isQuantityDecrease}>
+            <Button className="w-full sm:w-auto" onClick={() => editMutation.mutate()} disabled={editMutation.isPending || isQuantityDecrease}>
               {editMutation.isPending ? "Updating..." : "Update Item"}
             </Button>
           </DialogFooter>
@@ -887,11 +980,12 @@ export default function PersonDetail() {
 
       {/* Issue Item Dialog */}
       <Dialog open={issueOpen} onOpenChange={setIssueOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Issue Item</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
             <div className="space-y-2">
               <Label>Quantity to Issue *</Label>
               <Input
@@ -903,7 +997,29 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Recipient Name *</Label>
+              <Label>Serial No.</Label>
+              {issueSerialFields.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+              ) : (
+                issueSerialFields.map((value, index) => (
+                  <Input
+                    key={index}
+                    aria-label={`Serial number ${index + 1}`}
+                    value={value}
+                    onChange={(e) => {
+                      const next = [...issueSerialFields];
+                      next[index] = e.target.value;
+                      setIssueSerialNos(next);
+                    }}
+                    placeholder={`Serial ${index + 1}`}
+                    maxLength={100}
+                  />
+                ))
+              )}
+            </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Recipient Name / Mill Name *</Label>
               <Input
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
@@ -934,14 +1050,15 @@ export default function PersonDetail() {
 
       {/* Add Site Dialog */}
       <Dialog open={addSiteOpen} onOpenChange={setAddSiteOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add Site to {person?.name}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
             <div className="space-y-2">
-              <Label>Site Name *</Label>
+              <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
+                id="add-site-name"
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
                 placeholder="e.g. New York Office, London Branch"
@@ -949,8 +1066,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label htmlFor="add-site-location">Location</Label>
               <Input
+                id="add-site-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. 123 Main St, New York, NY"
@@ -958,8 +1076,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Name</Label>
+              <Label htmlFor="add-site-poc-name">POC Name</Label>
               <Input
+                id="add-site-poc-name"
                 value={pocName}
                 onChange={(e) => setPocName(e.target.value)}
                 placeholder="e.g. John Smith"
@@ -967,8 +1086,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Contact Number</Label>
+              <Label htmlFor="add-site-poc-contact">POC Contact Number</Label>
               <Input
+                id="add-site-poc-contact"
                 value={pocContact}
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
@@ -976,11 +1096,12 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Status *</Label>
+              <Label htmlFor="add-site-status">Status *</Label>
               <select
+                id="add-site-status"
                 value={siteStatus}
                 onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="">Select status...</option>
                 {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
@@ -988,16 +1109,21 @@ export default function PersonDetail() {
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
-                <Label>Scheduled Date</Label>
-                <Input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} />
+                <Label htmlFor="add-site-scheduled-date">Scheduled Date</Label>
+                <Input
+                  id="add-site-scheduled-date"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddSiteOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setAddSiteOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => addSiteMutation.mutate()} disabled={addSiteMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => addSiteMutation.mutate()} disabled={addSiteMutation.isPending}>
               {addSiteMutation.isPending ? "Adding..." : "Add Site"}
             </Button>
           </DialogFooter>
