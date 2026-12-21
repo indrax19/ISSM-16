@@ -533,9 +533,9 @@ export default function PersonDetail() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Item Name</TableHead>
-                      <TableHead>Quantity</TableHead>
-                      <TableHead>Serial No.</TableHead>
+                      <TableHead className="w-[3in] whitespace-normal">Item Name</TableHead>
+                      <TableHead className="w-[1.5in] whitespace-normal">Quantity</TableHead>
+                      <TableHead className="w-[4in] whitespace-normal">Serial No.</TableHead>
                       <TableHead>Notes</TableHead>
                       <TableHead>Added</TableHead>
                       <TableHead className="w-28 text-right"><span className="sr-only">Actions</span></TableHead>
@@ -544,9 +544,9 @@ export default function PersonDetail() {
                   <TableBody>
                     {filtered.map((item) => (
                       <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.item_name}</TableCell>
-                        <TableCell>{item.quantity}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{item.serial_no || "—"}</TableCell>
+                        <TableCell className="whitespace-normal break-words font-medium">{item.item_name}</TableCell>
+                        <TableCell className="whitespace-normal">{item.quantity}</TableCell>
+                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">{item.serial_no || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{item.notes || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {format(new Date(item.created_at), "MMM d, yyyy")}
