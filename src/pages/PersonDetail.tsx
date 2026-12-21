@@ -711,7 +711,7 @@ export default function PersonDetail() {
                       <TableHead>Location</TableHead>
                       <TableHead>POC Name / Contact</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Scheduled Date</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in]">Scheduled Date</TableHead>
                       <TableHead>Completed Date</TableHead>
                       <TableHead>Remarks</TableHead>
                       <TableHead className="w-20 text-right"><span className="sr-only">Actions</span></TableHead>
@@ -746,14 +746,14 @@ export default function PersonDetail() {
                             {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
                           </select>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1">
                           {site.status === "Scheduled" ? (
                             <Input
                               type="date"
                               aria-label={`Schedule date for ${site.site_name}`}
                               value={site.scheduled_date || ""}
                               onChange={(event) => updateSiteScheduleMutation.mutate({ siteId: site.id, scheduled_date: event.target.value })}
-                              className="min-w-36"
+                              className="h-9 w-full min-w-0 px-2 text-xs"
                             />
                           ) : "—"}
                         </TableCell>
