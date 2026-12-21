@@ -80,6 +80,10 @@ export default function PersonDetail() {
   const serialCount = Number.isFinite(addQuantityValue) && addQuantityValue > 0 ? Math.min(addQuantityValue, 1000) : 0;
   const serialFields = Array.from({ length: serialCount }, (_, i) => serialNos[i] ?? "");
   const [issueQuantity, setIssueQuantity] = useState<number | string>("");
+  const [issueSerialNos, setIssueSerialNos] = useState<string[]>([]);
+  const issueQuantityValue = parseInt(issueQuantity as string);
+  const issueSerialCount = Number.isFinite(issueQuantityValue) && issueQuantityValue > 0 ? Math.min(issueQuantityValue, 1000) : 0;
+  const issueSerialFields = Array.from({ length: issueSerialCount }, (_, i) => issueSerialNos[i] ?? "");
   const [recipientName, setRecipientName] = useState("");
   const [issueNotes, setIssueNotes] = useState("");
   const [filter, setFilter] = useState("");
@@ -388,6 +392,7 @@ export default function PersonDetail() {
 
   const issueMutation = useMutation({
     mutationFn: async () => {
+      const serialValue = issueSerialFields.map((s) => s.trim()).filter(Boolean).join(", ");
       const parsed = issueItemSchema.parse({
         quantity_issued: parseInt(issueQuantity as string),
         recipient_name: recipientName,
@@ -415,6 +420,7 @@ export default function PersonDetail() {
         item_name: item.item_name,
         quantity_issued: parsed.quantity_issued,
         recipient_name: parsed.recipient_name,
+        ...(serialValue ? { serial_no: serialValue } : {}),
         created_by: appUser?.fullName || appUser?.email || "Unknown User",
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
@@ -426,6 +432,7 @@ export default function PersonDetail() {
       setIssueOpen(false);
       setIssueItemId(null);
       setIssueQuantity("");
+      setIssueSerialNos([]);
       setRecipientName("");
       setIssueNotes("");
     },
@@ -456,6 +463,7 @@ export default function PersonDetail() {
   const openIssue = (item: any) => {
     setIssueItemId(item.id);
     setIssueQuantity("");
+    setIssueSerialNos([]);
     setRecipientName("");
     setIssueNotes("");
     setIssueOpen(true);
@@ -941,6 +949,27 @@ export default function PersonDetail() {
                 placeholder="e.g. 2"
                 min="1"
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Serial No.</Label>
+              {issueSerialFields.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Enter a quantity to add serial boxes.</p>
+              ) : (
+                issueSerialFields.map((value, index) => (
+                  <Input
+                    key={index}
+                    aria-label={`Serial number ${index + 1}`}
+                    value={value}
+                    onChange={(e) => {
+                      const next = [...issueSerialFields];
+                      next[index] = e.target.value;
+                      setIssueSerialNos(next);
+                    }}
+                    placeholder={`Serial ${index + 1}`}
+                    maxLength={100}
+                  />
+                ))
+              )}
             </div>
             <div className="space-y-2">
               <Label>Recipient Name *</Label>

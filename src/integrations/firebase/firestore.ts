@@ -94,6 +94,7 @@ export interface PersonItemTransaction {
   item_name: string;
   quantity_issued: number;
   recipient_name: string;
+  serial_no?: string;
   notes?: string;
   created_by?: string;
   created_at?: string;
