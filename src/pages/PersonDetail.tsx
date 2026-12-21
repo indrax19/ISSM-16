@@ -974,7 +974,7 @@ export default function PersonDetail() {
             </div>
             </div>
             <div className="space-y-2">
-              <Label>Recipient Name *</Label>
+              <Label>Recipient Name / Mill Name *</Label>
               <Input
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
