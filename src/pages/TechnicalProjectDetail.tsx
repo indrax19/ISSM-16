@@ -1542,7 +1542,8 @@ export default function TechnicalProjectDetail() {
                     selectedProfile?.id,
                     certificateFormData.certificate_type as NonNullable<DeploymentCertificate["certificate_type"]>,
                     false,
-                    userSignatureUrl || undefined
+                    userSignatureUrl || undefined,
+                    project?.deploymentCompletionText
                   );
                   toast.success("Deployment Completion certificate downloaded and saved!");
                   setShowCertificateDialog(false);

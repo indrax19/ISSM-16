@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { technicalProjectsAPI, type TechnicalProject } from "@/integrations/firebase/technicalProjectsAPI";
+import { DEFAULT_DEPLOYMENT_COMPLETION_TEXT } from "@/integrations/firebase/parentProjectsAPI";
 import { siteDetailsAPI, type SiteDetails } from "@/integrations/firebase/siteDetailsAPI";
 import { usersAPI, type User } from "@/integrations/firebase/usersAPI";
 import { useAuth } from "@/context/AuthContext";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, ImageIcon, Upload } from "lucide-react";
+import { Plus, FolderOpen, MapPin, Trash2, Pencil, Search, X, ImageIcon, Upload, Bold, Italic, Underline } from "lucide-react";
 import { supabase } from "@/integrations/supabase/config";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -29,6 +30,8 @@ export default function Sites() {
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [certificateText, setCertificateText] = useState(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
+  const certificateTextRef = useRef<HTMLTextAreaElement>(null);
   const [assignedUsers, setAssignedUsers] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [userSearchTerm, setUserSearchTerm] = useState("");
@@ -206,11 +209,13 @@ export default function Sites() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const parsed = projectSchema.parse({ name, description });
+      const deploymentCompletionText = certificateText.trim() || DEFAULT_DEPLOYMENT_COMPLETION_TEXT;
       if (editId) {
         await technicalProjectsAPI.update(editId, {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           category: projectCategory,
+          deploymentCompletionText,
           ...(isAdmin ? { assignedUsers } : {}),
         });
         return { projectId: editId, isUpdate: true };
@@ -219,6 +224,7 @@ export default function Sites() {
           name: parsed.name,
           ...(parsed.description ? { description: parsed.description } : {}),
           category: projectCategory,
+          deploymentCompletionText,
           assignedUsers: isAdmin ? assignedUsers : [],
         });
         return { projectId: result.id, isUpdate: false };
@@ -272,6 +278,7 @@ export default function Sites() {
     setEditId(null);
     setName("");
     setDescription("");
+    setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setAssignedUsers([]);
     setUserSearchTerm("");
     setSelectedIconFile(null);
@@ -279,10 +286,22 @@ export default function Sites() {
     setProjectCategory("ISSM");
   };
 
+  const applyCertificateFormat = (tag: "b" | "i" | "u") => {
+    const el = certificateTextRef.current;
+    if (!el) return;
+    const { selectionStart: start, selectionEnd: end, value } = el;
+    setCertificateText(`${value.slice(0, start)}<${tag}>${value.slice(start, end)}</${tag}>${value.slice(end)}`);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + tag.length + 2, end + tag.length + 2);
+    });
+  };
+
   const handleEditClick = (project: TechnicalProject) => {
     setEditId(project.id || null);
     setName(project.name);
     setDescription(project.description || "");
+    setCertificateText(project.deploymentCompletionText || DEFAULT_DEPLOYMENT_COMPLETION_TEXT);
     setAssignedUsers(project.assignedUsers || []);
     setUserSearchTerm("");
     setIconPreview(project.iconUrl || "");
@@ -508,7 +527,7 @@ export default function Sites() {
 
       {/* Create/Edit Project Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl lg:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{editId ? "Edit Project" : "New Project"}</DialogTitle>
           </DialogHeader>
@@ -544,6 +563,43 @@ export default function Sites() {
                 <option value="ISSM">ISSM</option>
                 <option value="Obsidian">Obsidian</option>
               </select>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="certText">Deployment Completion Certificate Details</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-blue-600"
+                  onClick={() => setCertificateText(DEFAULT_DEPLOYMENT_COMPLETION_TEXT)}
+                >
+                  Reset to default
+                </Button>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Bold" onClick={() => applyCertificateFormat("b")}>
+                  <Bold className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Italic" onClick={() => applyCertificateFormat("i")}>
+                  <Italic className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0" title="Underline" onClick={() => applyCertificateFormat("u")}>
+                  <Underline className="h-4 w-4" />
+                </Button>
+              </div>
+              <textarea
+                id="certText"
+                ref={certificateTextRef}
+                value={certificateText}
+                onChange={(e) => setCertificateText(e.target.value)}
+                rows={4}
+                maxLength={1000}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              />
+              <p className="text-xs text-slate-500">
+                Select text and press B, I or U to format it. {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
+              </p>
             </div>
             {isAdmin && (
               <div className="space-y-2">
