@@ -679,6 +679,9 @@ export default function Projects() {
                 maxLength={1000}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               />
+              <p className="text-xs text-slate-500">
+                {"{MILL_NAME}"} and {"{DATE}"} are filled automatically from each certificate's mill name and deployment date.
+              </p>
             </div>
             {isAdmin && (
               <div className="space-y-2">

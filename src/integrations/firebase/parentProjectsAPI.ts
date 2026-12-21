@@ -15,7 +15,7 @@ import {
 import { removeUndefined, handleFirestoreError } from "./utils";
 
 export const DEFAULT_DEPLOYMENT_COMPLETION_TEXT =
-  "This certifies the successful deployment and completion of the Digital Eye AI-Based Video Analytics System at Hunza steel Mills (Pvt) Ltd., effective from 21 December 2026.";
+  "This certifies the successful deployment and completion of the Digital Eye AI-Based Video Analytics System at {MILL_NAME}, effective from {DATE}.";
 
 export interface ParentProject {
   id?: string;

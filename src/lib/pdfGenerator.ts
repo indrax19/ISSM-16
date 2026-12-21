@@ -840,7 +840,11 @@ const deploymentCompletionText = `This certifies the successful deployment and c
 const certText = certificateType === "sla"
   ? slaText
   : certificateType === "deployment-completion"
-  ? (customCertificateText?.trim() || deploymentCompletionText)
+  ? (customCertificateText?.trim()
+      ? customCertificateText
+          .replace(/\{MILL_NAME\}/g, millName || companyName || "the listed site")
+          .replace(/\{DATE\}/g, formattedDeploymentDate)
+      : deploymentCompletionText)
   : `This is to certify that the ${systemFullName} has been deployed at the undermentioned mill in accordance with the approved deployment scope of the relevant Sales Tax General Order and applicable regulatory requirements. The mentioned system, Electronic Monitoring of Production through Video Analytics, is operational.`;
 
 const boldText = certificateType === "sla" ? "" : systemFullName;
