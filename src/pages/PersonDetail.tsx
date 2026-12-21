@@ -19,6 +19,7 @@ import { z } from "zod";
 
 const addItemSchema = z.object({
   item_name: z.string().trim().min(1, "Item name required").max(100),
+  serial_no: z.string().trim().max(100).optional(),
   quantity: z.number().min(1, "Quantity must be at least 1"),
   notes: z.string().trim().max(500).optional(),
 });
@@ -74,6 +75,7 @@ export default function PersonDetail() {
   const [itemName, setItemName] = useState("");
   const [quantity, setQuantity] = useState<number | string>("");
   const [notes, setNotes] = useState("");
+  const [serialNo, setSerialNo] = useState("");
   const [issueQuantity, setIssueQuantity] = useState<number | string>("");
   const [recipientName, setRecipientName] = useState("");
   const [issueNotes, setIssueNotes] = useState("");
@@ -140,12 +142,14 @@ export default function PersonDetail() {
     mutationFn: async () => {
       const parsed = addItemSchema.parse({
         item_name: itemName,
+        serial_no: serialNo || undefined,
         quantity: parseInt(quantity as string),
         notes: notes || undefined,
       });
       await personItemsAPI.create({
         person_id: id!,
         item_name: parsed.item_name,
+        ...(parsed.serial_no ? { serial_no: parsed.serial_no } : {}),
         quantity: parsed.quantity,
         ...(parsed.notes ? { notes: parsed.notes } : {}),
       });
@@ -155,6 +159,7 @@ export default function PersonDetail() {
       toast.success("Item added");
       setAddOpen(false);
       setItemName("");
+      setSerialNo("");
       setQuantity("");
       setNotes("");
     },
@@ -790,45 +795,62 @@ export default function PersonDetail() {
 
       {/* Add Item Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add Item to {person?.name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Item Name *</Label>
+              <Label htmlFor="add-item-name">Item Name *</Label>
               <Input
+                id="add-item-name"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 placeholder="e.g. Camera, NVR, Monitor"
                 maxLength={100}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Quantity *</Label>
-              <Input
-                type="number"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="e.g. 4"
-                min="1"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="add-item-serial">Serial No.</Label>
+                <Input
+                  id="add-item-serial"
+                  value={serialNo}
+                  onChange={(e) => setSerialNo(e.target.value)}
+                  placeholder="e.g. SN-102938"
+                  maxLength={100}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-item-quantity">Quantity *</Label>
+                <Input
+                  id="add-item-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="e.g. 4"
+                  min="1"
+                />
+              </div>
             </div>
             <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input
+              <Label htmlFor="add-item-notes">Notes</Label>
+              <Textarea
+                id="add-item-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional notes (optional)"
                 maxLength={500}
+                rows={3}
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setAddOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
               {addMutation.isPending ? "Adding..." : "Add Item"}
             </Button>
           </DialogFooter>

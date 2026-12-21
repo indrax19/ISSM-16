@@ -81,6 +81,7 @@ export interface PersonItem {
   id?: string;
   person_id: string;
   item_name: string;
+  serial_no?: string;
   quantity: number;
   notes?: string;
   created_at?: string;
