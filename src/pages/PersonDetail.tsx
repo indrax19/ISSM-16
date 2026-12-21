@@ -712,7 +712,7 @@ export default function PersonDetail() {
                       <TableHead>POC Name / Contact</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in]">Scheduled Date</TableHead>
-                      <TableHead>Completed Date</TableHead>
+                      <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in]">Completed Date</TableHead>
                       <TableHead>Remarks</TableHead>
                       <TableHead className="w-20 text-right"><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
@@ -757,14 +757,14 @@ export default function PersonDetail() {
                             />
                           ) : "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] px-1">
                           {site.status === "Completed" ? (
                             <Input
                               type="date"
                               aria-label={`Completed date for ${site.site_name}`}
                               value={site.completed_date || ""}
                               onChange={(event) => updateSiteCompletedDateMutation.mutate({ siteId: site.id, completed_date: event.target.value })}
-                              className="min-w-36"
+                              className="h-9 w-full min-w-0 px-2 text-xs"
                             />
                           ) : "—"}
                         </TableCell>
