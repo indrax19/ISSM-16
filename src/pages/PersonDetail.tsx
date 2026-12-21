@@ -1050,14 +1050,15 @@ export default function PersonDetail() {
 
       {/* Add Site Dialog */}
       <Dialog open={addSiteOpen} onOpenChange={setAddSiteOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add Site to {person?.name}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
             <div className="space-y-2">
-              <Label>Site Name *</Label>
+              <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
+                id="add-site-name"
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
                 placeholder="e.g. New York Office, London Branch"
@@ -1065,8 +1066,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label htmlFor="add-site-location">Location</Label>
               <Input
+                id="add-site-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. 123 Main St, New York, NY"
@@ -1074,8 +1076,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Name</Label>
+              <Label htmlFor="add-site-poc-name">POC Name</Label>
               <Input
+                id="add-site-poc-name"
                 value={pocName}
                 onChange={(e) => setPocName(e.target.value)}
                 placeholder="e.g. John Smith"
@@ -1083,8 +1086,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Contact Number</Label>
+              <Label htmlFor="add-site-poc-contact">POC Contact Number</Label>
               <Input
+                id="add-site-poc-contact"
                 value={pocContact}
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
@@ -1092,11 +1096,12 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Status *</Label>
+              <Label htmlFor="add-site-status">Status *</Label>
               <select
+                id="add-site-status"
                 value={siteStatus}
                 onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="">Select status...</option>
                 {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
@@ -1104,16 +1109,21 @@ export default function PersonDetail() {
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
-                <Label>Scheduled Date</Label>
-                <Input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} />
+                <Label htmlFor="add-site-scheduled-date">Scheduled Date</Label>
+                <Input
+                  id="add-site-scheduled-date"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddSiteOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setAddSiteOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => addSiteMutation.mutate()} disabled={addSiteMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => addSiteMutation.mutate()} disabled={addSiteMutation.isPending}>
               {addSiteMutation.isPending ? "Adding..." : "Add Site"}
             </Button>
           </DialogFooter>
