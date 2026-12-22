@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, memo, type ReactNode } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { technicalProjectsAPI } from "@/integrations/firebase/technicalProjectsAPI";
@@ -139,8 +139,10 @@ DetailRow.displayName = "DetailRow";
 export default function TechnicalProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { isAdmin, appUser } = useAuth();
+  const restoredSiteRef = useRef(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSite, setSelectedSite] = useState<SiteDetails | null>(null);
   const [issuesSiteId, setIssuesSiteId] = useState<string | null>(null);
@@ -261,6 +263,17 @@ export default function TechnicalProjectDetail() {
       sitesUnsubRef.current?.();
     };
   }, [id, isAdmin, appUser, navigate]);
+
+  useEffect(() => {
+    const siteId = (location.state as { siteId?: string } | null)?.siteId;
+    if (!siteId || restoredSiteRef.current || isLoading) return;
+    const target = Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-site-id="${siteId}"]`)
+    ).find((el) => el.offsetParent !== null);
+    if (!target) return;
+    restoredSiteRef.current = true;
+    target.scrollIntoView({ block: "nearest" });
+  }, [location.state, isLoading, sites]);
 
   // Load company profiles
   useEffect(() => {
@@ -454,7 +467,7 @@ export default function TechnicalProjectDetail() {
             <>
               <div className="grid gap-3 p-4 md:hidden">
                 {paginatedSites.map((site) => (
-                  <Card key={site.id} className="border border-slate-200 shadow-sm">
+                  <Card key={site.id} data-site-id={site.id} className="border border-slate-200 shadow-sm">
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -587,7 +600,7 @@ export default function TechnicalProjectDetail() {
                   </TableHeader>
                   <TableBody>
                     {paginatedSites.map((site) => (
-                      <TableRow key={site.id} className="transition-colors hover:bg-blue-50/50">
+                      <TableRow key={site.id} data-site-id={site.id} className="transition-colors hover:bg-blue-50/50">
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-3">
                             <div className="rounded-xl bg-blue-100 p-2 text-blue-600">
