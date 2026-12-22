@@ -48,15 +48,17 @@ const ChallanPageHeader = memo(function ChallanPageHeader({
             onClick={handleRefresh}
             variant="outline"
             size="icon"
-            className="transition-all hover:shadow-md"
+            className="group h-10 w-10 shrink-0 rounded-lg transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out hover:border-primary/40 hover:bg-accent hover:shadow-sm active:scale-95"
             disabled={isRefreshing}
             title="Refresh data"
           >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 transition-transform duration-500 ease-out group-hover:rotate-180 ${isRefreshing ? "animate-spin" : ""}`}
+            />
           </Button>
           <Button
             onClick={onCreateNew}
-            className="gap-2 flex-1 sm:flex-none justify-center sm:justify-start transition-all hover:shadow-md"
+            className="h-10 gap-2 rounded-lg px-4 flex-1 sm:flex-none justify-center sm:justify-start transition-[background-color,box-shadow,transform] duration-200 ease-out hover:bg-primary/90 hover:shadow-md hover:-translate-y-px active:translate-y-0 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             <span className="sm:hidden">New Challan</span>
