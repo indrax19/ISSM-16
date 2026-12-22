@@ -729,7 +729,7 @@ export default function ProjectDetail() {
                   <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
                   <TableHead className="w-44 font-semibold text-gray-700">Project Status</TableHead>
                   <TableHead className="w-44 font-semibold text-gray-700">POC Name</TableHead>
-                  <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
+                  <TableHead className="w-32 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
                   <TableHead className="w-44 font-semibold text-gray-700 text-center">Actions</TableHead>
                 </TableRow>
