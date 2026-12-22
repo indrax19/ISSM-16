@@ -52,8 +52,8 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-right">
-        <div className="grid grid-cols-3 gap-1 w-fit justify-end">
+      <TableCell className="text-center">
+        <div className="grid grid-cols-3 gap-1 w-fit mx-auto">
           <Button
             variant="ghost"
             size="sm"
