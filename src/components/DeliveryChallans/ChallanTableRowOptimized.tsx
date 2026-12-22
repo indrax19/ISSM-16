@@ -57,7 +57,7 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+            className="h-8 w-8 p-0 rounded-md text-green-600 transition-[background-color,color,transform] duration-200 ease-out hover:-translate-y-px hover:bg-green-50 hover:text-green-700 active:scale-95"
             onClick={() => onViewSiteData(challan)}
             title="View site data"
           >
@@ -66,7 +66,7 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="h-8 w-8 p-0 rounded-md transition-[background-color,color,transform] duration-200 ease-out hover:-translate-y-px hover:bg-muted active:scale-95"
             onClick={handleEdit}
             title="Edit challan"
           >
@@ -75,7 +75,7 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="h-8 w-8 p-0 rounded-md transition-[background-color,color,transform] duration-200 ease-out hover:-translate-y-px hover:bg-muted active:scale-95"
             onClick={() => onDownloadPDF(challan)}
             title="Download PDF"
           >
@@ -84,7 +84,7 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="h-8 w-8 p-0 rounded-md transition-[background-color,color,transform] duration-200 ease-out hover:-translate-y-px hover:bg-muted active:scale-95"
             onClick={() => onDuplicate(challan)}
             title="Duplicate challan"
           >
@@ -93,7 +93,7 @@ export const ChallanTableRowOptimized = memo(function ChallanTableRowOptimized({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="h-8 w-8 p-0 rounded-md text-red-600 transition-[background-color,color,transform] duration-200 ease-out hover:-translate-y-px hover:bg-red-50 hover:text-red-700 active:scale-95"
             onClick={() => onDelete(challan.id!)}
             title="Delete challan"
           >
