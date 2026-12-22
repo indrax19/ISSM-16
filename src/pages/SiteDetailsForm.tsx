@@ -269,7 +269,7 @@ export default function SiteDetailsForm() {
       // Navigate back after successful save
       setTimeout(() => {
         if (technicalProjectId) {
-          navigate(`/technical-projects/${technicalProjectId}`);
+          navigate(`/technical-projects/${technicalProjectId}`, { state: { siteId: id } });
         } else {
           navigate("/sites");
         }

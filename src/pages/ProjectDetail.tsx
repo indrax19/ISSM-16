@@ -726,11 +726,10 @@ export default function ProjectDetail() {
                   <TableHead className="w-44 font-semibold text-gray-700">Mill Name</TableHead>
                   <TableHead className="w-32 font-semibold text-gray-700">City</TableHead>
                   <TableHead className="w-64 font-semibold text-gray-700">Address</TableHead>
-                  <TableHead className="w-24 font-semibold text-gray-700">Unit #</TableHead>
                   <TableHead className="w-40 font-semibold text-gray-700">Payment Status</TableHead>
                   <TableHead className="w-44 font-semibold text-gray-700">Project Status</TableHead>
-                  <TableHead className="w-64 font-semibold text-gray-700">POC Name</TableHead>
-                  <TableHead className="w-48 font-semibold text-gray-700">Remarks</TableHead>
+                  <TableHead className="w-44 font-semibold text-gray-700">POC Name</TableHead>
+                  <TableHead className="w-32 font-semibold text-gray-700">Remarks</TableHead>
                   <TableHead className="w-24 whitespace-normal break-words leading-tight font-semibold text-gray-700">Last Updated</TableHead>
                   <TableHead className="w-44 font-semibold text-gray-700 text-center">Actions</TableHead>
                 </TableRow>
@@ -763,7 +762,6 @@ export default function ProjectDetail() {
                         </TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.city || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
-                        <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.unitNo || "—"}</TableCell>
                         <TableCell className="py-4 whitespace-normal">
                           {site.poCategories && site.poCategories.length > 0 ? (
                             <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-medium">
