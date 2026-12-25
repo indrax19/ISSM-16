@@ -291,7 +291,7 @@ export default function ProjectDetail() {
   // Get unique values for filters (memoized to avoid recalculation)
   const { uniqueCities, uniqueStatuses, uniqueSuppliers } = useMemo(
     () => ({
-      uniqueCities: Array.from(new Set(sites.map((s) => s.city).filter(Boolean))),
+      uniqueCities: Array.from(new Set(sites.map((s) => s.city).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
       uniqueStatuses: Array.from(new Set(sites.map((s) => s.projectStatus).filter(Boolean))),
       uniqueSuppliers: Array.from(new Set(sites.map((s) => s.supplierName).filter(Boolean))),
     }),
@@ -624,11 +624,6 @@ export default function ProjectDetail() {
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Found <span className="font-semibold text-gray-900">{filteredSites.length}</span> site{filteredSites.length === 1 ? "" : "s"}
-                  </p>
-                </div>
                 {hasActiveFilters && (
                   <Button
                     variant="outline"
@@ -639,7 +634,7 @@ export default function ProjectDetail() {
                       setFilterCity("");
                       setFilterSupplier("");
                     }}
-                    className="border-gray-300 hover:bg-gray-50"
+                    className="border-gray-300 hover:bg-gray-50 sm:ml-auto"
                   >
                     Clear Filters
                   </Button>
@@ -762,7 +757,7 @@ export default function ProjectDetail() {
                         </TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.city || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
-                        <TableCell className="py-4 whitespace-normal">
+                        <TableCell className="py-4 whitespace-normal text-center">
                           {site.poCategories && site.poCategories.length > 0 ? (
                             <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-medium">
                               {poPercent === 100 ? (
@@ -795,10 +790,11 @@ export default function ProjectDetail() {
                             variant="outline"
                             size="sm"
                             className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                            aria-label={`Remarks (${getSiteRemarks(site).length})`}
                             onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
                           >
                             <MessageSquarePlus className="h-4 w-4" />
-                            Remarks
+                            {getSiteRemarks(site).length}
                           </Button>
                         </TableCell>
                         <TableCell className="text-sm text-gray-600 py-4 whitespace-normal break-words">

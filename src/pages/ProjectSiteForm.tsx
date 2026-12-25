@@ -226,6 +226,11 @@ export default function ProjectSiteForm() {
   const [dispatchSlipName, setDispatchSlipName] = useState("");
   const [dispatchSlipType, setDispatchSlipType] = useState("");
   const [dispatchSlipPreview, setDispatchSlipPreview] = useState("");
+  const [selectedReceivedStatus, setSelectedReceivedStatus] = useState<File | null>(null);
+  const [receivedStatusUrl, setReceivedStatusUrl] = useState("");
+  const [receivedStatusName, setReceivedStatusName] = useState("");
+  const [receivedStatusType, setReceivedStatusType] = useState("");
+  const [receivedStatusPreview, setReceivedStatusPreview] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Real-time subscriptions
@@ -353,6 +358,11 @@ export default function ProjectSiteForm() {
       setDispatchSlipName(site.dispatchSlipName || "");
       setDispatchSlipType(site.dispatchSlipType || "");
       setDispatchSlipPreview(site.dispatchSlipType?.startsWith("image/") ? site.dispatchSlipUrl || "" : "");
+      setSelectedReceivedStatus(null);
+      setReceivedStatusUrl(site.receivedStatusUrl || "");
+      setReceivedStatusName(site.receivedStatusName || "");
+      setReceivedStatusType(site.receivedStatusType || "");
+      setReceivedStatusPreview(site.receivedStatusType?.startsWith("image/") ? site.receivedStatusUrl || "" : "");
     }
   }, [site, siteId]);
 
@@ -404,6 +414,20 @@ export default function ProjectSiteForm() {
     reader.onload = (event) => setDispatchSlipPreview((event.target?.result as string) || "");
     reader.readAsDataURL(file);
     toast.success("Dispatch slip selected. It will be uploaded when you save the site.");
+  };
+
+  const handleReceivedStatusUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setSelectedReceivedStatus(file);
+    setReceivedStatusUrl("");
+    setReceivedStatusName(file.name);
+    setReceivedStatusType(file.type);
+    const reader = new FileReader();
+    reader.onload = (event) => setReceivedStatusPreview((event.target?.result as string) || "");
+    reader.readAsDataURL(file);
+    toast.success("Received status selected. It will be uploaded when you save the site.");
   };
 
   const handleDownloadDispatchSlip = async () => {
@@ -537,6 +561,18 @@ export default function ProjectSiteForm() {
     return urlData.publicUrl;
   };
 
+  const uploadReceivedStatus = async () => {
+    if (!selectedReceivedStatus) return receivedStatusUrl || null;
+
+    const safeFileName = selectedReceivedStatus.name.replace(/\s+/g, "_");
+    const filePath = `project_received_status/${projectId || site?.project_id || "general"}/${Date.now()}_${safeFileName}`;
+    const { error: uploadError } = await supabase.storage.from("company-logos").upload(filePath, selectedReceivedStatus);
+    if (uploadError) throw new Error(uploadError.message || "Failed to upload received status");
+
+    const { data: urlData } = supabase.storage.from("company-logos").getPublicUrl(filePath);
+    return urlData.publicUrl;
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const parsed = siteSchema.parse({
@@ -592,6 +628,7 @@ export default function ProjectSiteForm() {
 
       const uploadedDocument = await uploadSiteDocument();
       const uploadedDispatchSlipUrl = await uploadDispatchSlip();
+      const uploadedReceivedStatusUrl = await uploadReceivedStatus();
       const uploadedTimelinePictures = await uploadTimelinePictures();
       const documentFields = uploadedDocument.url
         ? {
@@ -611,12 +648,18 @@ export default function ProjectSiteForm() {
         : isEditing
           ? { dispatchSlipUrl: null, dispatchSlipName: null, dispatchSlipType: null }
           : {};
+      const receivedStatusFields = uploadedReceivedStatusUrl
+        ? { receivedStatusUrl: uploadedReceivedStatusUrl, receivedStatusName, receivedStatusType }
+        : isEditing
+          ? { receivedStatusUrl: null, receivedStatusName: null, receivedStatusType: null }
+          : {};
 
       if (isEditing && siteId) {
         await projectTrackingAPI.update(siteId, {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          ...receivedStatusFields,
           timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
@@ -629,6 +672,7 @@ export default function ProjectSiteForm() {
           ...parsed,
           ...documentFields,
           ...dispatchSlipFields,
+          ...receivedStatusFields,
           timelinePictures: uploadedTimelinePictures,
           poNumber,
           remarks: updatedRemarksHistory.at(-1)?.text || null,
@@ -1187,7 +1231,8 @@ export default function ProjectSiteForm() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
                   <Label htmlFor="dispatch-slip-upload">Upload Dispatch Slip</Label>
                   {(selectedDispatchSlip || dispatchSlipUrl) ? (
                     <div className="space-y-2">
@@ -1247,6 +1292,48 @@ export default function ProjectSiteForm() {
                     className="hidden"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="received-status-upload">Upload Received Status</Label>
+                  {(selectedReceivedStatus || receivedStatusUrl) ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-end gap-2">
+                        <a
+                          href={receivedStatusPreview || receivedStatusUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="View received status"
+                          title="View received status"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </a>
+                      </div>
+                      <div className="flex items-center gap-2 rounded border bg-muted/40 p-3 text-xs text-muted-foreground">
+                        <FileIcon className="h-5 w-5" />
+                        <span className="truncate">{receivedStatusName || "Uploaded received status"}</span>
+                      </div>
+                      <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => document.getElementById("received-status-upload")?.click()}>
+                        Change Received Status
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById("received-status-upload")?.click()}
+                      className="flex h-20 w-full items-center justify-center rounded-md border-2 border-dashed border-muted-foreground/25 px-3 text-center text-xs text-muted-foreground transition hover:border-primary/50 hover:bg-muted/40"
+                    >
+                      Click to upload received status
+                    </button>
+                  )}
+                  <input
+                    id="received-status-upload"
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={handleReceivedStatusUpload}
+                    className="hidden"
+                  />
+                </div>
+              </div>
               </div>
             </div>
           </CardContent>
