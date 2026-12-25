@@ -762,7 +762,7 @@ export default function ProjectDetail() {
                         </TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.city || "—"}</TableCell>
                         <TableCell className="text-sm text-gray-700 py-4 whitespace-normal break-words">{site.address || "—"}</TableCell>
-                        <TableCell className="py-4 whitespace-normal">
+                        <TableCell className="py-4 whitespace-normal text-center">
                           {site.poCategories && site.poCategories.length > 0 ? (
                             <Badge className="bg-blue-100 text-blue-800 border-blue-300 font-medium">
                               {poPercent === 100 ? (
