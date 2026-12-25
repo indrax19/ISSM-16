@@ -127,6 +127,9 @@ export interface ProjectTracking {
   dispatchSlipUrl?: string | null;
   dispatchSlipName?: string | null;
   dispatchSlipType?: string | null;
+  receivedStatusUrl?: string | null;
+  receivedStatusName?: string | null;
+  receivedStatusType?: string | null;
 
   // Category/Type
   category?: "ISSM" | "Obsidian";
