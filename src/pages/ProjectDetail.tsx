@@ -795,10 +795,11 @@ export default function ProjectDetail() {
                             variant="outline"
                             size="sm"
                             className="gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                            aria-label={`Remarks (${getSiteRemarks(site).length})`}
                             onClick={() => { setRemarksSite(site); setRemarkText(""); setEditingRemarkIndex(null); }}
                           >
                             <MessageSquarePlus className="h-4 w-4" />
-                            Remarks
+                            {getSiteRemarks(site).length}
                           </Button>
                         </TableCell>
                         <TableCell className="text-sm text-gray-600 py-4 whitespace-normal break-words">
