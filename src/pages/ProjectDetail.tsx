@@ -624,11 +624,6 @@ export default function ProjectDetail() {
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Found <span className="font-semibold text-gray-900">{filteredSites.length}</span> site{filteredSites.length === 1 ? "" : "s"}
-                  </p>
-                </div>
                 {hasActiveFilters && (
                   <Button
                     variant="outline"
@@ -639,7 +634,7 @@ export default function ProjectDetail() {
                       setFilterCity("");
                       setFilterSupplier("");
                     }}
-                    className="border-gray-300 hover:bg-gray-50"
+                    className="border-gray-300 hover:bg-gray-50 sm:ml-auto"
                   >
                     Clear Filters
                   </Button>
