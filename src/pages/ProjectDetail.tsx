@@ -291,7 +291,7 @@ export default function ProjectDetail() {
   // Get unique values for filters (memoized to avoid recalculation)
   const { uniqueCities, uniqueStatuses, uniqueSuppliers } = useMemo(
     () => ({
-      uniqueCities: Array.from(new Set(sites.map((s) => s.city).filter(Boolean))),
+      uniqueCities: Array.from(new Set(sites.map((s) => s.city).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
       uniqueStatuses: Array.from(new Set(sites.map((s) => s.projectStatus).filter(Boolean))),
       uniqueSuppliers: Array.from(new Set(sites.map((s) => s.supplierName).filter(Boolean))),
     }),
