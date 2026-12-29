@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RemarkEditor, RemarkText } from "@/components/RemarkEditor";
 import {
   Select,
@@ -157,6 +158,7 @@ export default function ProjectDetail() {
   const [isSavingCert, setIsSavingCert] = useState(false);
   const [userSignatureUrl, setUserSignatureUrl] = useState(appUser?.signatureUrl || "");
   const [isUploadingSignature, setIsUploadingSignature] = useState(false);
+  const [includeCertSignature, setIncludeCertSignature] = useState(true);
 
   useEffect(() => {
     const storedSignature = appUser?.id ? localStorage.getItem(`user_signature_${appUser.id}`) : null;
@@ -399,7 +401,7 @@ export default function ProjectDetail() {
         deployment_date: data.deployment_date,
         issm_name: data.issm_name,
         issm_designation: data.issm_designation,
-        issm_signature: userSignatureUrl || undefined,
+        issm_signature: includeCertSignature ? userSignatureUrl || undefined : undefined,
         issm_date: data.issm_date,
         companyProfileId: selectedCompanyProfile,
         companyProfileName: selectedProfile?.company_name,
@@ -433,8 +435,9 @@ export default function ProjectDetail() {
             selectedCompanyProfile,
             certificateFormData.certificate_type as NonNullable<DeploymentCertificate["certificate_type"]>,
             false,
-            userSignatureUrl || undefined,
-            (project as any)?.deploymentCompletionText
+            includeCertSignature ? userSignatureUrl || undefined : undefined,
+            (project as any)?.deploymentCompletionText,
+            includeCertSignature
           );
           toast.success("Certificate PDF downloaded!");
         } catch (error) {
@@ -1401,11 +1404,17 @@ export default function ProjectDetail() {
                     )}
                   </SelectContent>
                 </Select>
-                <div className="mt-2 space-y-2 rounded-md border border-gray-200 p-3">
-                  <Label htmlFor="project-user-signature" className="font-semibold text-gray-900">Your Digital Signature</Label>
-                  <Input id="project-user-signature" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUserSignatureUpload} disabled={isUploadingSignature} className="border border-gray-300" />
-                  {userSignatureUrl ? <img src={userSignatureUrl} alt="Your saved digital signature" className="h-12 max-w-48 rounded border border-gray-200 bg-white object-contain p-1" /> : <p className="text-xs text-gray-500">Upload a PNG, JPG, or WebP image (max 5MB) to use on the certificate.</p>}
-                </div>
+                <label className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-200 p-3 text-sm font-semibold text-gray-900">
+                  <Checkbox checked={includeCertSignature} onCheckedChange={(checked) => setIncludeCertSignature(checked === true)} />
+                  Include signature on certificate
+                </label>
+                {includeCertSignature && (
+                  <div className="mt-2 space-y-2 rounded-md border border-gray-200 p-3">
+                    <Label htmlFor="project-user-signature" className="font-semibold text-gray-900">Your Digital Signature</Label>
+                    <Input id="project-user-signature" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUserSignatureUpload} disabled={isUploadingSignature} className="border border-gray-300" />
+                    {userSignatureUrl ? <img src={userSignatureUrl} alt="Your saved digital signature" className="h-12 max-w-48 rounded border border-gray-200 bg-white object-contain p-1" /> : <p className="text-xs text-gray-500">Upload a PNG, JPG, or WebP image (max 5MB) to use on the certificate.</p>}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -1560,7 +1569,7 @@ export default function ProjectDetail() {
             <Button
               onClick={() => createCertificateMutation.mutate(certificateFormData)}
               className="bg-blue-600 hover:bg-blue-700 text-white"
-              disabled={createCertificateMutation.isPending || isDownloadingCert || isSavingCert || isUploadingSignature || !selectedCompanyProfile || !userSignatureUrl}
+              disabled={createCertificateMutation.isPending || isDownloadingCert || isSavingCert || isUploadingSignature || !selectedCompanyProfile || (includeCertSignature && !userSignatureUrl)}
             >
               {createCertificateMutation.isPending || isDownloadingCert ? (
                 <>

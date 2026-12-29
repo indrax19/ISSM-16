@@ -646,7 +646,8 @@ export async function generateDeploymentCertificatePDF(
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
   issuerSignatureUrl?: string,
-  customCertificateText?: string
+  customCertificateText?: string,
+  includeSignature = true
 ): Promise<Blob> {
   const doc = new jsPDF({
     orientation: "portrait",
@@ -956,7 +957,7 @@ yPosition += detailLineHeight;
     yPosition = margin;
   }
 
-  const issuerSignature = issuerSignatureUrl ? null : await renderScriptSignature(issmName);
+  const issuerSignature = includeSignature && !issuerSignatureUrl ? await renderScriptSignature(issmName) : null;
 
   doc.setFont(undefined, "bold");
   doc.setFontSize(12);
@@ -982,7 +983,9 @@ yPosition += detailLineHeight;
   yPosition += detailLineHeight;
 
   doc.text("Signature:", margin, yPosition);
-  if (issuerSignatureUrl) {
+  if (!includeSignature) {
+    // Signature is left blank for a handwritten signature
+  } else if (issuerSignatureUrl) {
     await addLogoToPDF(doc, issuerSignatureUrl, margin + 25, yPosition - 4, {
       maxWidth: 75,
       maxHeight: certificateSignatureHeight,
@@ -1226,7 +1229,8 @@ export async function downloadDeploymentCertificatePDF(
   certificateType: "digital-eye" | "uqaab" | "issm" | "obsidian" | "sla" | "deployment-completion" = "digital-eye",
   includeDigitalSignature = false,
   issuerSignatureUrl?: string,
-  customCertificateText?: string
+  customCertificateText?: string,
+  includeSignature = true
 ) {
   try {
     const blob = await generateDeploymentCertificatePDF(
@@ -1246,7 +1250,8 @@ export async function downloadDeploymentCertificatePDF(
       certificateType,
       includeDigitalSignature,
       issuerSignatureUrl,
-      customCertificateText
+      customCertificateText,
+      includeSignature
     );
     const filenamePrefix = certificateType === "sla" ? "SLA_Certificate" : certificateType === "deployment-completion" ? "Deployment_Completion_Certificate" : "DeploymentCertificate";
     const filenameSource = certificateType === "sla" ? millName : companyName;
