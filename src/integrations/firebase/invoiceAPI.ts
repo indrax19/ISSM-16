@@ -5,7 +5,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
@@ -119,8 +118,8 @@ function mapInvoice(id: string, data: Record<string, any>): Invoice {
 }
 
 export const invoiceAPI = {
-  subscribeAll(callback: (invoices: Invoice[]) => void, onError?: (error: Error) => void, maxItems = 50): Unsubscribe {
-    const q = query(collection(db, INVOICES_COLLECTION), orderBy("created_at", "desc"), limit(maxItems));
+  subscribeAll(callback: (invoices: Invoice[]) => void, onError?: (error: Error) => void): Unsubscribe {
+    const q = query(collection(db, INVOICES_COLLECTION), orderBy("created_at", "desc"));
     return onSnapshot(q, (snapshot) => {
       callback(snapshot.docs.map((invoice) => mapInvoice(invoice.id, invoice.data())));
     }, onError);

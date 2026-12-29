@@ -13,7 +13,6 @@ import {
   onSnapshot,
   Unsubscribe,
   runTransaction,
-  limit,
 } from "firebase/firestore";
 import { removeUndefined, handleFirestoreError } from "./utils";
 
@@ -272,19 +271,15 @@ export const challanAPI = {
   },
 
   /**
-   * Subscribe to real-time updates of challans with pagination support
-   * Loads initial batch and subscribes to updates for better performance with large datasets
+   * Subscribe to real-time updates of all challans
    */
   subscribeAll(
     callback: (challans: Challan[]) => void,
-    onError?: (error: Error) => void,
-    pageLimit: number = 200
+    onError?: (error: Error) => void
   ): Unsubscribe {
-    // Query with limit for better performance
     const q = query(
       collection(db, "challans"),
-      orderBy("created_at", "desc"),
-      limit(pageLimit)
+      orderBy("created_at", "desc")
     );
 
     let retryCount = 0;

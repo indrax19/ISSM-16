@@ -14,63 +14,74 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertCircle, Upload, CheckCircle, AlertTriangle, Download } from "lucide-react";
 import { toast } from "sonner";
-import { siteDetailsAPI, type SiteDetails } from "@/integrations/firebase/siteDetailsAPI";
+import { siteDetailsAPI, type CameraConfig, type SiteDetails } from "@/integrations/firebase/siteDetailsAPI";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-interface SiteData {
-  millName?: string;
-  millLocation?: string;
-  pocName?: string;
-  pocContact?: string;
-  gpuPassword?: string;
-  anydeskId?: string;
-  anydeskPassword?: string;
-  anydeskId2?: string;
-  anydeskPassword2?: string;
-  supervisorName?: string;
-  technicianName?: string;
-  errors?: string[];
-}
+type SiteData = Partial<SiteDetails>;
+
+const TEMPLATE_HEADERS = [
+  'Supervisor Name',
+  'Technician Name',
+  'Date',
+  'Mill Name',
+  'Mill Location',
+  'Unit No',
+  'POC Name',
+  'POC Contact',
+  'GPU User Name',
+  'GPU Password',
+  'Digital Eye Machine Email',
+  'Digital Eye Machine Password',
+  'Digital Eye Line Email',
+  'Digital Eye Line Password',
+  'AnyDesk ID 1',
+  'AnyDesk Password 1',
+  'AnyDesk ID 2',
+  'AnyDesk Password 2',
+  'Tail Scale IP',
+  'Remote AnyDesk Password',
+  'Remote AnyDesk Account Name',
+  'RustDesk ID 1',
+  'RustDesk Password 1',
+  'RustDesk ID 2',
+  'RustDesk Password 2',
+  'PC IP',
+  'Subnet',
+  'Default Gateway',
+  'Live IP',
+  'NVR IP-1',
+  'NVR IP-2',
+  'NVR Username',
+  'NVR Password',
+  'Camera Username',
+  'Camera Password',
+  'Camera 1',
+  'Additional Details',
+  'Hardware Completed',
+  'Data Copy',
+  'Patch 1 Date',
+  'Patch 2 Date',
+  'Completion Certificate',
+  'ROI Created',
+];
+
+const toBoolean = (value?: string) => ['yes', 'true', 'y', '1'].includes((value ?? '').toLowerCase());
 
 const downloadSampleTemplate = () => {
   const workbook = XLSX.utils.book_new();
 
-  const headers = [
-    'Mill Name',
-    'Mill Location',
-    'POC Name',
-    'POC Contact',
-    'GPU Password',
-    'AnyDesk ID 1',
-    'AnyDesk Password 1',
-    'AnyDesk ID 2',
-    'AnyDesk Password 2',
-    'Supervisor Name',
-    'Technician Name',
+  const sampleRows: Record<string, string>[] = [
+    { 'Mill Name': 'ABC Textile Mill', 'Mill Location': 'Mumbai, Maharashtra', 'POC Name': 'Rajesh Kumar', 'POC Contact': '9876543210', 'GPU Password': 'Sonicgpu786', 'AnyDesk ID 1': 'AD123456', 'AnyDesk Password 1': 'Sonicgpu786', 'AnyDesk ID 2': 'AD789012', 'AnyDesk Password 2': 'Sonicgpu786', 'Supervisor Name': 'Mr. Singh', 'Technician Name': 'Amit Kumar' },
+    { 'Mill Name': 'XYZ Cotton Mill', 'Mill Location': 'Ahmedabad, Gujarat', 'POC Name': 'Priya Sharma', 'POC Contact': '9123456789', 'GPU Password': 'Sonicgpu786', 'AnyDesk ID 1': 'AD345678', 'AnyDesk Password 1': 'Sonicgpu786', 'Supervisor Name': 'Ms. Patel', 'Technician Name': 'Raj Singh' },
+    { 'Mill Name': 'DEF Spinning Unit', 'Mill Location': 'Coimbatore, Tamil Nadu', 'POC Name': 'Arun Singh', 'POC Contact': '9234567890', 'GPU Password': 'Sonicgpu786', 'AnyDesk ID 1': 'AD901234', 'AnyDesk Password 1': 'Sonicgpu786', 'Supervisor Name': 'Mr. Murugan', 'Technician Name': 'Ravi Kumar' },
   ];
 
-  const sampleData = [
-    headers,
-    ['ABC Textile Mill', 'Mumbai, Maharashtra', 'Rajesh Kumar', '9876543210', 'Sonicgpu786', 'AD123456', 'Sonicgpu786', 'AD789012', 'Sonicgpu786', 'Mr. Singh', 'Amit Kumar'],
-    ['XYZ Cotton Mill', 'Ahmedabad, Gujarat', 'Priya Sharma', '9123456789', 'Sonicgpu786', 'AD345678', 'Sonicgpu786', '', '', 'Ms. Patel', 'Raj Singh'],
-    ['DEF Spinning Unit', 'Coimbatore, Tamil Nadu', 'Arun Singh', '9234567890', 'Sonicgpu786', 'AD901234', 'Sonicgpu786', '', '', 'Mr. Murugan', 'Ravi Kumar'],
-  ];
+  const worksheet = XLSX.utils.aoa_to_sheet([
+    TEMPLATE_HEADERS,
+    ...sampleRows.map((row) => TEMPLATE_HEADERS.map((header) => row[header] ?? '')),
+  ]);
 
-  const worksheet = XLSX.utils.aoa_to_sheet(sampleData);
-
-  worksheet['!cols'] = [
-    { wch: 25 },
-    { wch: 25 },
-    { wch: 20 },
-    { wch: 15 },
-    { wch: 15 },
-    { wch: 15 },
-    { wch: 18 },
-    { wch: 15 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-  ];
+  worksheet['!cols'] = TEMPLATE_HEADERS.map((header) => ({ wch: Math.max(14, header.length + 2) }));
 
   worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
 
@@ -112,43 +123,24 @@ export function BulkImportSites({ open, onOpenChange, technicalProjectId }: Bulk
 
         try {
           const siteData: SiteDetails = {
+            ...row,
             millName: row.millName || "",
-            millLocation: row.millLocation || undefined,
-            pocName: row.pocName || undefined,
-            pocContact: row.pocContact || undefined,
-            anydeskId: row.anydeskId || undefined,
-            anydeskPassword: row.anydeskPassword || "Sonicgpu786",
-            anydeskId2: row.anydeskId2 || undefined,
-            anydeskPassword2: row.anydeskPassword2 || "Sonicgpu786",
-            supervisorName: row.supervisorName || undefined,
-            technicianName: row.technicianName || undefined,
-            date: new Date().toISOString().split("T")[0],
-            gpuUserName: undefined,
+            date: row.date || new Date().toISOString().split("T")[0],
             gpuPassword: row.gpuPassword || "Sonicgpu786",
-            tailscaleIp: undefined,
-            remoteanydeskPassword: "Sonicgpu786",
-            remoteanydeskAccountName: undefined,
-            rustdeskId: undefined,
-            rustdeskPassword: "Sonicgpu786",
-            rustdeskId2: undefined,
-            rustdeskPassword2: "Sonicgpu786",
-            pcNic: undefined,
-            subnet: undefined,
-            defaultGateway: undefined,
-            dns: undefined,
-            liveIp: undefined,
-            nvrIp: undefined,
-            nvrIp2: undefined,
-            nvrUsername: "admin",
-            nvrPassword: "Sonicnvr786",
-            cameraUsername: "admin",
-            cameraPassword: "Sonicnvr786",
-            cameras: [],
-            additionalDetails: undefined,
-            hardwareCompleted: false,
-            dataCopy: false,
-            completionCertificate: false,
-            roiCreated: false,
+            anydeskPassword: row.anydeskPassword || "Sonicgpu786",
+            anydeskPassword2: row.anydeskPassword2 || "Sonicgpu786",
+            remoteanydeskPassword: row.remoteanydeskPassword || "Sonicgpu786",
+            rustdeskPassword: row.rustdeskPassword || "Sonicgpu786",
+            rustdeskPassword2: row.rustdeskPassword2 || "Sonicgpu786",
+            nvrUsername: row.nvrUsername || "admin",
+            nvrPassword: row.nvrPassword || "Sonicnvr786",
+            cameraUsername: row.cameraUsername || "admin",
+            cameraPassword: row.cameraPassword || "Sonicnvr786",
+            cameras: row.cameras ?? [],
+            hardwareCompleted: row.hardwareCompleted ?? false,
+            dataCopy: row.dataCopy ?? false,
+            completionCertificate: row.completionCertificate ?? false,
+            roiCreated: row.roiCreated ?? false,
             technical_project_id: technicalProjectId || undefined,
           };
 
@@ -236,19 +228,59 @@ export function BulkImportSites({ open, onOpenChange, technicalProjectId }: Bulk
         };
 
         const mappedData: SiteData[] = jsonData.map((row) => {
-          const getKey = findKey([""]);
+          const get = (...names: string[]) => toString(findKey(names)(row));
+          const cameras: CameraConfig[] = Object.keys(row)
+            .flatMap((key) => {
+              const match = /^camera\s*(\d+)$/i.exec(key.trim());
+              const ip = toString(row[key]);
+              return match && ip ? [{ id: match[1], name: `Camera ${match[1]}`, ip }] : [];
+            })
+            .sort((a, b) => Number(a.id) - Number(b.id));
+
           return {
-            millName: toString(findKey(["millName", "mill name", "mill"])(row)),
-            millLocation: toString(findKey(["millLocation", "mill location", "location"])(row)),
-            pocName: toString(findKey(["pocName", "poc name", "poc"])(row)),
-            pocContact: toString(findKey(["pocContact", "poc contact", "contact", "phone"])(row)),
-            gpuPassword: toString(findKey(["gpuPassword", "gpu password"])(row)),
-            anydeskId: toString(findKey(["anydeskId", "anydesk id 1", "anydesk id", "anydesk 1"])(row)),
-            anydeskPassword: toString(findKey(["anydeskPassword", "anydesk password 1", "anydesk password"])(row)),
-            anydeskId2: toString(findKey(["anydeskId2", "anydesk id 2", "anydesk 2"])(row)),
-            anydeskPassword2: toString(findKey(["anydeskPassword2", "anydesk password 2"])(row)),
-            supervisorName: toString(findKey(["supervisorName", "supervisor name", "supervisor"])(row)),
-            technicianName: toString(findKey(["technicianName", "technician name", "technician"])(row)),
+            supervisorName: get("Supervisor Name", "supervisor"),
+            technicianName: get("Technician Name", "technician"),
+            date: get("Date"),
+            millName: get("Mill Name", "mill"),
+            millLocation: get("Mill Location", "location"),
+            unitNo: get("Unit No"),
+            pocName: get("POC Name", "poc"),
+            pocContact: get("POC Contact", "contact", "phone"),
+            gpuUserName: get("GPU User Name"),
+            gpuPassword: get("GPU Password"),
+            digitalEyeMachineEmail: get("Digital Eye Machine Email"),
+            digitalEyeMachinePassword: get("Digital Eye Machine Password"),
+            digitalEyeLineEmail: get("Digital Eye Line Email"),
+            digitalEyeLinePassword: get("Digital Eye Line Password"),
+            anydeskId: get("AnyDesk ID 1", "anydesk id", "anydesk 1"),
+            anydeskPassword: get("AnyDesk Password 1", "anydesk password"),
+            anydeskId2: get("AnyDesk ID 2", "anydesk 2"),
+            anydeskPassword2: get("AnyDesk Password 2"),
+            tailscaleIp: get("Tail Scale IP", "Tail-Scale IP"),
+            remoteanydeskPassword: get("Remote AnyDesk Password"),
+            remoteanydeskAccountName: get("Remote AnyDesk Account Name"),
+            rustdeskId: get("RustDesk ID 1"),
+            rustdeskPassword: get("RustDesk Password 1"),
+            rustdeskId2: get("RustDesk ID 2"),
+            rustdeskPassword2: get("RustDesk Password 2"),
+            pcNic: get("PC IP", "PC NIC"),
+            subnet: get("Subnet"),
+            defaultGateway: get("Default Gateway"),
+            liveIp: get("Live IP"),
+            nvrIp: get("NVR IP-1"),
+            nvrIp2: get("NVR IP-2"),
+            nvrUsername: get("NVR Username"),
+            nvrPassword: get("NVR Password"),
+            cameraUsername: get("Camera Username"),
+            cameraPassword: get("Camera Password"),
+            cameras,
+            additionalDetails: get("Additional Details"),
+            hardwareCompleted: toBoolean(get("Hardware Completed")),
+            dataCopy: toBoolean(get("Data Copy")),
+            patch1Date: get("Patch 1 Date"),
+            patch2Date: get("Patch 2 Date"),
+            completionCertificate: toBoolean(get("Completion Certificate")),
+            roiCreated: toBoolean(get("ROI Created")),
           };
         });
 
@@ -303,7 +335,7 @@ export function BulkImportSites({ open, onOpenChange, technicalProjectId }: Bulk
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  <strong>Mill Name</strong> is required. Other columns (Mill Location, POC Name, POC Contact, GPU Password, AnyDesk IDs, AnyDesk Passwords, Supervisor Name, Technician Name) are optional.
+                  <strong>Mill Name</strong> is required. All other columns are optional. Use the sample template for the full list of supported columns, including Camera 1 IP and Yes/No checklist values.
                 </AlertDescription>
               </Alert>
 

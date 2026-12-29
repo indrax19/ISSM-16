@@ -63,7 +63,6 @@ export default function DeliveryChallans() {
     setFetchError(null);
 
     try {
-      // Limit to 50 recent challans for better performance (instead of 200)
       unsubscribeRef.current = challanAPI.subscribeAll(
         (data) => {
           setChallans(data);
@@ -73,8 +72,7 @@ export default function DeliveryChallans() {
           console.error("Subscription error:", error);
           setFetchError(error.message || "Failed to load delivery challans");
           setIsLoading(false);
-        },
-        50 // Reduced from default 200 for better performance on low bandwidth
+        }
       );
     } catch (error: any) {
       setFetchError(error.message || "Failed to subscribe to challans");

@@ -589,7 +589,7 @@ export default function TechnicalProjectDetail() {
                   <TableHeader>
                     <TableRow className="bg-slate-50/70 hover:bg-slate-50/70">
                       <TableHead className="font-semibold text-slate-600">Mill Name</TableHead>
-                      <TableHead className="font-semibold text-slate-600">Location</TableHead>
+                      <TableHead className="w-[3in] min-w-[3in] font-semibold text-slate-600">Location</TableHead>
                       <TableHead className="font-semibold text-slate-600">POC Name</TableHead>
                       <TableHead className="font-semibold text-slate-600">Supervisor</TableHead>
                       <TableHead className="font-semibold text-slate-600">Anydesk ID</TableHead>
@@ -614,7 +614,7 @@ export default function TechnicalProjectDetail() {
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="text-sm text-slate-600">{site.millLocation || "—"}</TableCell>
+                        <TableCell className="w-[3in] min-w-[3in] whitespace-normal break-words text-sm text-slate-600">{site.millLocation || "—"}</TableCell>
                         <TableCell className="text-sm">
                           <div className="space-y-1">
                             <div className="font-medium text-slate-900">{site.pocName || "—"}</div>
@@ -730,6 +730,7 @@ export default function TechnicalProjectDetail() {
                   >
                     <option value="30">30</option>
                     <option value="50">50</option>
+                    <option value="75">75</option>
                     <option value="100">100</option>
                     <option value="all">All</option>
                   </select>
@@ -751,19 +752,6 @@ export default function TechnicalProjectDetail() {
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                          <Button
-                            key={page}
-                            variant={currentPage === page ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setCurrentPage(page)}
-                            className="h-9 min-w-9 p-0"
-                          >
-                            {page}
-                          </Button>
-                        ))}
-                      </div>
                       <Button
                         variant="outline"
                         size="sm"

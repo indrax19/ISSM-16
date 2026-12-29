@@ -896,7 +896,7 @@ export default function SiteDetailsForm() {
           <CardTitle>Completion Checklist</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-6 gap-4">
             <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3">
               <Checkbox
                 checked={hardwareCompleted}

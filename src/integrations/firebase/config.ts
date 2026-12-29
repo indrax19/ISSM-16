@@ -21,6 +21,7 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+export const firebaseApp = app;
 
 // Initialize Firestore with memory cache only (better for network-restricted environments)
 export const db = initializeFirestore(app, {
