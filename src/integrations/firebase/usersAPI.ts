@@ -13,8 +13,9 @@ import {
   onSnapshot,
   Unsubscribe,
 } from "firebase/firestore";
-import { createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from "firebase/auth";
-import { db, auth } from "./config";
+import { initializeApp, deleteApp } from "firebase/app";
+import { createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, getAuth } from "firebase/auth";
+import { db, auth, firebaseApp } from "./config";
 import { handleFirestoreError } from "./utils";
 
 /**
@@ -262,67 +263,63 @@ export const usersAPI = {
         }
       }
 
-      // Create Firebase Auth user
-      let userCredential;
-      try {
-        userCredential = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
-      } catch (authError: any) {
-        if (authError.code === "auth/email-already-in-use") {
-          throw new Error(
-            "This email is already registered in the system. Please use a different email or contact the administrator."
-          );
-        } else if (authError.code === "auth/invalid-email") {
-          throw new Error("Please enter a valid email address.");
-        } else if (authError.code === "auth/weak-password") {
-          throw new Error("Password is too weak. Please use a stronger password.");
-        }
-        throw authError;
-      }
-
-      // Create Firestore user record
-      const docRef = doc(collection(db, USERS_COLLECTION));
-      const userData = {
-        email: email.toLowerCase(),
-        fullName,
-        role,
-        isDisabled: false,
-        permissions: role === "admin" ? getAllPermissions() : permissions,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
+      // A secondary app keeps the admin's session intact while the new account is created
+      const secondaryApp = initializeApp(firebaseApp.options, `user-creation-${crypto.randomUUID()}`);
+      const secondaryAuth = getAuth(secondaryApp);
 
       try {
-        await setDoc(docRef, userData);
-      } catch (firestoreError: any) {
-        // If Firestore fails, try to clean up the Auth user
+        let userCredential;
         try {
-          // Get the current user and delete them
-          const user = auth.currentUser;
-          if (user && user.email === email) {
-            await user.delete();
+          userCredential = await createUserWithEmailAndPassword(
+            secondaryAuth,
+            email,
+            password
+          );
+        } catch (authError: any) {
+          if (authError.code === "auth/email-already-in-use") {
+            throw new Error(
+              "This email is already registered in the system. Please use a different email or contact the administrator."
+            );
+          } else if (authError.code === "auth/invalid-email") {
+            throw new Error("Please enter a valid email address.");
+          } else if (authError.code === "auth/weak-password") {
+            throw new Error("Password is too weak. Please use a stronger password.");
           }
-        } catch (deleteError) {
-          console.error("Failed to clean up auth user:", deleteError);
+          throw authError;
         }
-        throw new Error("Failed to create user record. Please try again.");
-      }
 
-      // Sign out the newly created user to prevent accidental login
-      try {
-        await signOut(auth);
-      } catch (signOutError) {
-        console.error("Warning: Failed to sign out new user", signOutError);
-        // Don't throw - user was created successfully
-      }
+        const docRef = doc(collection(db, USERS_COLLECTION));
+        const userData = {
+          email: email.toLowerCase(),
+          fullName,
+          role,
+          isDisabled: false,
+          permissions: role === "admin" ? getAllPermissions() : permissions,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
 
-      return {
-        id: docRef.id,
-        ...userData,
-      } as User;
+        try {
+          await setDoc(docRef, userData);
+        } catch (firestoreError: any) {
+          try {
+            await userCredential.user.delete();
+          } catch (deleteError) {
+            console.error("Failed to clean up auth user:", deleteError);
+          }
+          throw new Error("Failed to create user record. Please try again.");
+        }
+
+        return {
+          id: docRef.id,
+          ...userData,
+        } as User;
+      } finally {
+        await signOut(secondaryAuth).catch((signOutError) =>
+          console.error("Warning: Failed to sign out secondary auth", signOutError)
+        );
+        await deleteApp(secondaryApp);
+      }
     } catch (error: any) {
       console.error("Error creating user with password:", error);
       throw new Error(
