@@ -589,7 +589,7 @@ export default function TechnicalProjectDetail() {
                   <TableHeader>
                     <TableRow className="bg-slate-50/70 hover:bg-slate-50/70">
                       <TableHead className="font-semibold text-slate-600">Mill Name</TableHead>
-                      <TableHead className="font-semibold text-slate-600">Location</TableHead>
+                      <TableHead className="w-[3in] min-w-[3in] font-semibold text-slate-600">Location</TableHead>
                       <TableHead className="font-semibold text-slate-600">POC Name</TableHead>
                       <TableHead className="font-semibold text-slate-600">Supervisor</TableHead>
                       <TableHead className="font-semibold text-slate-600">Anydesk ID</TableHead>
@@ -614,7 +614,7 @@ export default function TechnicalProjectDetail() {
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="text-sm text-slate-600">{site.millLocation || "—"}</TableCell>
+                        <TableCell className="w-[3in] min-w-[3in] whitespace-normal break-words text-sm text-slate-600">{site.millLocation || "—"}</TableCell>
                         <TableCell className="text-sm">
                           <div className="space-y-1">
                             <div className="font-medium text-slate-900">{site.pocName || "—"}</div>
