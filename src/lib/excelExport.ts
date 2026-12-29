@@ -2,426 +2,111 @@ import * as XLSX from 'xlsx';
 import { SiteDetails } from '@/integrations/firebase/siteDetailsAPI';
 import { ProjectTracking } from '@/integrations/firebase/projectTrackingAPI';
 
-function getChecklistValue(value?: boolean): string {
-  return value ? 'Yes' : 'No';
+interface SiteColumn {
+  header: string;
+  width: number;
+  value: (site: SiteDetails) => string;
 }
 
-function getSiteRow(site: SiteDetails): (string | number)[] {
-  const cameraIPs: (string | undefined)[] = [];
-  for (let i = 0; i < 11; i++) {
-    cameraIPs.push(site.cameras?.[i]?.ip);
-  }
+type TextSiteField = {
+  [K in keyof SiteDetails]-?: SiteDetails[K] extends string | undefined ? K : never;
+}[keyof SiteDetails];
+
+type ChecklistSiteField = 'hardwareCompleted' | 'dataCopy' | 'completionCertificate' | 'roiCreated';
+
+const textColumn = (header: string, width: number, field: TextSiteField): SiteColumn => ({
+  header,
+  width,
+  value: (site) => site[field] || '',
+});
+
+const checklistColumn = (header: string, width: number, field: ChecklistSiteField): SiteColumn => ({
+  header,
+  width,
+  value: (site) => (site[field] ? 'Yes' : 'No'),
+});
+
+function getSiteColumns(cameraCount: number): SiteColumn[] {
+  const cameraColumns: SiteColumn[] = Array.from({ length: cameraCount }, (_, index) => ({
+    header: `Camera ${index + 1}`,
+    width: 16,
+    value: (site) => site.cameras?.[index]?.ip || '',
+  }));
 
   return [
-    site.date || '',
-    site.millName || '',
-    site.millLocation || '',
-    site.unitNo || '',
-    site.pocName || '',
-    site.pocContact || '',
-    site.gpuUserName || '',
-    site.gpuPassword || '',
-    site.anydeskId || '',
-    site.anydeskPassword || '',
-    site.anydeskId2 || '',
-    site.anydeskPassword2 || '',
-    site.tailscaleIp || '',
-    site.remoteanydeskPassword || '',
-    site.remoteanydeskAccountName || '',
-    site.rustdeskId || '',
-    site.rustdeskPassword || '',
-    site.rustdeskId2 || '',
-    site.rustdeskPassword2 || '',
-    site.pcNic || '',
-    site.subnet || '',
-    site.defaultGateway || '',
-    site.dns || '',
-    site.nvrIp || '',
-    site.nvrIp2 || '',
-    site.nvrUsername || '',
-    site.nvrPassword || '',
-    site.cameraUsername || '',
-    site.cameraPassword || '',
-    cameraIPs[0] || '',
-    cameraIPs[1] || '',
-    cameraIPs[2] || '',
-    cameraIPs[3] || '',
-    cameraIPs[4] || '',
-    cameraIPs[5] || '',
-    cameraIPs[6] || '',
-    cameraIPs[7] || '',
-    cameraIPs[8] || '',
-    cameraIPs[9] || '',
-    cameraIPs[10] || '',
-    site.additionalDetails || '',
-    getChecklistValue(site.hardwareCompleted),
-    getChecklistValue(site.dataCopy),
-    site.patch1Date || '',
-    site.patch2Date || '',
-    getChecklistValue(site.completionCertificate),
-    getChecklistValue(site.roiCreated),
+    textColumn('Date', 14, 'date'),
+    textColumn('Supervisor Name', 18, 'supervisorName'),
+    textColumn('Technician Name', 18, 'technicianName'),
+    textColumn('Mill Name', 20, 'millName'),
+    textColumn('Mill Location', 18, 'millLocation'),
+    textColumn('Unit No', 12, 'unitNo'),
+    textColumn('POC Name', 18, 'pocName'),
+    textColumn('POC Contact', 18, 'pocContact'),
+    textColumn('GPU User Name', 18, 'gpuUserName'),
+    textColumn('GPU Password', 18, 'gpuPassword'),
+    textColumn('Digital Eye Machine Email', 26, 'digitalEyeMachineEmail'),
+    textColumn('Digital Eye Machine Password', 26, 'digitalEyeMachinePassword'),
+    textColumn('Digital Eye Line Email', 26, 'digitalEyeLineEmail'),
+    textColumn('Digital Eye Line Password', 26, 'digitalEyeLinePassword'),
+    textColumn('AnyDesk ID 1', 16, 'anydeskId'),
+    textColumn('AnyDesk Password 1', 18, 'anydeskPassword'),
+    textColumn('AnyDesk ID 2', 16, 'anydeskId2'),
+    textColumn('AnyDesk Password 2', 18, 'anydeskPassword2'),
+    textColumn('Tail Scale IP', 16, 'tailscaleIp'),
+    textColumn('Remote AnyDesk Password', 22, 'remoteanydeskPassword'),
+    textColumn('Remote AnyDesk Account Name', 24, 'remoteanydeskAccountName'),
+    textColumn('RustDesk ID 1', 16, 'rustdeskId'),
+    textColumn('RustDesk Password 1', 18, 'rustdeskPassword'),
+    textColumn('RustDesk ID 2', 16, 'rustdeskId2'),
+    textColumn('RustDesk Password 2', 18, 'rustdeskPassword2'),
+    textColumn('PC IP', 16, 'pcNic'),
+    textColumn('Subnet', 16, 'subnet'),
+    textColumn('Default Gateway', 18, 'defaultGateway'),
+    textColumn('Live IP', 16, 'liveIp'),
+    textColumn('NVR IP-1', 16, 'nvrIp'),
+    textColumn('NVR IP-2', 16, 'nvrIp2'),
+    textColumn('NVR Username', 14, 'nvrUsername'),
+    textColumn('NVR Password', 16, 'nvrPassword'),
+    textColumn('Camera Username', 18, 'cameraUsername'),
+    textColumn('Camera Password', 18, 'cameraPassword'),
+    ...cameraColumns,
+    textColumn('Additional Details', 35, 'additionalDetails'),
+    checklistColumn('Hardware Completed', 18, 'hardwareCompleted'),
+    checklistColumn('Data Copy', 14, 'dataCopy'),
+    textColumn('Patch 1 Date', 14, 'patch1Date'),
+    textColumn('Patch 2 Date', 14, 'patch2Date'),
+    checklistColumn('Completion Certificate', 22, 'completionCertificate'),
+    checklistColumn('ROI Created', 14, 'roiCreated'),
   ];
+}
+
+function writeSitesWorkbook(sites: SiteDetails[], sheetName: string, filename: string) {
+  const cameraCount = Math.max(1, ...sites.map((site) => site.cameras?.length ?? 0));
+  const columns = getSiteColumns(cameraCount);
+
+  const worksheet = XLSX.utils.aoa_to_sheet([
+    columns.map((column) => column.header),
+    ...sites.map((site) => columns.map((column) => column.value(site))),
+  ]);
+
+  worksheet['!cols'] = columns.map((column) => ({ wch: column.width }));
+  worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  XLSX.writeFile(workbook, filename);
 }
 
 export function exportSiteToExcel(site: SiteDetails) {
-  const workbook = XLSX.utils.book_new();
-
-  // Create header row
-  const headers = [
-    'Date',
-    'Mill Name',
-    'Mill Location',
-    'Unit No',
-    'POC Name',
-    'POC Contact',
-    'GPU User Name',
-    'GPU Password',
-    'Anydesk ID 1',
-    'Anydesk Password 1',
-    'Anydesk ID 2',
-    'Anydesk Password 2',
-    'Tail-Scale IP',
-    'Tail-Scale Password',
-    'Tail-Scale Account Name',
-    'Rustdesk ID 1',
-    'Rustdesk Password 1',
-    'Rustdesk ID 2',
-    'Rustdesk Password 2',
-    'PC NIC',
-    'Subnet',
-    'Default Gateway',
-    'DNS',
-    'NVR IP-1',
-    'NVR IP-2',
-    'Username',
-    'Password',
-    'Camera username',
-    'Camera Password',
-    'Camera 1',
-    'Camera 2',
-    'Camera 3',
-    'Camera 4',
-    'Camera 5',
-    'Camera 6',
-    'Camera 7',
-    'Camera 8',
-    'Camera 9',
-    'Camera 10',
-    'Camera 11',
-    'Additional Details',
-    'Hardware Completed',
-    'Data Copy',
-    'Patch 1 Date',
-    'Patch 2 Date',
-    'Completion Certificate',
-    'ROI Created',
-  ];
-
-  const data = [headers, getSiteRow(site)];
-
-  const worksheet = XLSX.utils.aoa_to_sheet(data);
-
-  // Set column widths
-  worksheet['!cols'] = [
-    { wch: 14 }, // Date
-    { wch: 20 }, // Mill Name
-    { wch: 18 }, // Mill Location
-    { wch: 12 }, // Unit No
-    { wch: 18 }, // POC Name
-    { wch: 18 }, // POC Contact
-    { wch: 18 }, // GPU User Name
-    { wch: 18 }, // GPU Password
-    { wch: 16 }, // Anydesk ID
-    { wch: 18 }, // Anydesk Password
-    { wch: 16 }, // Tail Scale IP
-    { wch: 22 }, // Remote AnyDesk Password
-    { wch: 24 }, // Remote AnyDesk Account Name
-    { wch: 16 }, // Rustdesk ID
-    { wch: 18 }, // Rustdesk Password
-    { wch: 16 }, // PC NIC
-    { wch: 16 }, // Subnet
-    { wch: 18 }, // Default Gateway
-    { wch: 12 }, // DNS
-    { wch: 16 }, // NVR IP-1
-    { wch: 16 }, // NVR IP-2
-    { wch: 12 }, // Username
-    { wch: 16 }, // Password
-    { wch: 16 }, // Camera username
-    { wch: 16 }, // Camera Password
-    { wch: 16 }, // Camera 1
-    { wch: 16 }, // Camera 2
-    { wch: 16 }, // Camera 3
-    { wch: 16 }, // Camera 4
-    { wch: 16 }, // Camera 5
-    { wch: 16 }, // Camera 6
-    { wch: 16 }, // Camera 7
-    { wch: 16 }, // Camera 8
-    { wch: 16 }, // Camera 9
-    { wch: 16 }, // Camera 10
-    { wch: 16 }, // Camera 11
-    { wch: 35 }, // Additional Details
-    { wch: 18 }, // Hardware Completed
-    { wch: 14 }, // Data Copy
-    { wch: 14 }, // Patch 1 Date
-    { wch: 14 }, // Patch 2 Date
-    { wch: 22 }, // Completion Certificate
-    { wch: 14 }, // ROI Created
-  ];
-
-  // Freeze header row
-  worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
-
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sites');
-
-  // Generate filename with date only
-  const filename = `${new Date().toISOString().split('T')[0]}.xlsx`;
-  XLSX.writeFile(workbook, filename);
+  writeSitesWorkbook([site], 'Sites', `${new Date().toISOString().split('T')[0]}.xlsx`);
 }
 
 export function exportSiteDataToExcel(sites: SiteDetails[]) {
-  const workbook = XLSX.utils.book_new();
-
-  // Create header row
-  const headers = [
-    'Date',
-    'Mill Name',
-    'Mill Location',
-    'Unit No',
-    'POC Name',
-    'POC Contact',
-    'GPU User Name',
-    'GPU Password',
-    'Anydesk ID 1',
-    'Anydesk Password 1',
-    'Anydesk ID 2',
-    'Anydesk Password 2',
-    'Tail-Scale IP',
-    'Tail-Scale Password',
-    'Tail-Scale Account Name',
-    'Rustdesk ID 1',
-    'Rustdesk Password 1',
-    'Rustdesk ID 2',
-    'Rustdesk Password 2',
-    'PC NIC',
-    'Subnet',
-    'Default Gateway',
-    'DNS',
-    'NVR IP-1',
-    'NVR IP-2',
-    'Username',
-    'Password',
-    'Camera username',
-    'Camera Password',
-    'Camera 1',
-    'Camera 2',
-    'Camera 3',
-    'Camera 4',
-    'Camera 5',
-    'Camera 6',
-    'Camera 7',
-    'Camera 8',
-    'Camera 9',
-    'Camera 10',
-    'Camera 11',
-    'Additional Details',
-    'Hardware Completed',
-    'Data Copy',
-    'Patch 1 Date',
-    'Patch 2 Date',
-    'Completion Certificate',
-    'ROI Created',
-  ];
-
-  const data = [headers];
-
-  // Add each site as a row
-  sites.forEach((site) => {
-    data.push(getSiteRow(site).map(String));
-  });
-
-  const worksheet = XLSX.utils.aoa_to_sheet(data);
-
-  // Set column widths
-  worksheet['!cols'] = [
-    { wch: 14 }, // Date
-    { wch: 20 }, // Mill Name
-    { wch: 18 }, // Mill Location
-    { wch: 12 }, // Unit No
-    { wch: 18 }, // POC Name
-    { wch: 18 }, // POC Contact
-    { wch: 18 }, // GPU User Name
-    { wch: 18 }, // GPU Password
-    { wch: 16 }, // Anydesk ID 1
-    { wch: 18 }, // Anydesk Password 1
-    { wch: 16 }, // Anydesk ID 2
-    { wch: 18 }, // Anydesk Password 2
-    { wch: 16 }, // Tail Scale IP
-    { wch: 22 }, // Remote AnyDesk Password
-    { wch: 24 }, // Remote AnyDesk Account Name
-    { wch: 16 }, // Rustdesk ID 1
-    { wch: 18 }, // Rustdesk Password 1
-    { wch: 16 }, // Rustdesk ID 2
-    { wch: 18 }, // Rustdesk Password 2
-    { wch: 16 }, // PC NIC
-    { wch: 16 }, // Subnet
-    { wch: 18 }, // Default Gateway
-    { wch: 12 }, // DNS
-    { wch: 16 }, // NVR IP-1
-    { wch: 16 }, // NVR IP-2
-    { wch: 12 }, // Username
-    { wch: 16 }, // Password
-    { wch: 16 }, // Camera username
-    { wch: 16 }, // Camera Password
-    { wch: 16 }, // Camera 1
-    { wch: 16 }, // Camera 2
-    { wch: 16 }, // Camera 3
-    { wch: 16 }, // Camera 4
-    { wch: 16 }, // Camera 5
-    { wch: 16 }, // Camera 6
-    { wch: 16 }, // Camera 7
-    { wch: 16 }, // Camera 8
-    { wch: 16 }, // Camera 9
-    { wch: 16 }, // Camera 10
-    { wch: 16 }, // Camera 11
-    { wch: 35 }, // Additional Details
-    { wch: 18 }, // Hardware Completed
-    { wch: 14 }, // Data Copy
-    { wch: 14 }, // Patch 1 Date
-    { wch: 14 }, // Patch 2 Date
-    { wch: 22 }, // Completion Certificate
-    { wch: 14 }, // ROI Created
-  ];
-
-  // Freeze header row
-  worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
-
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sites');
-
-  const filename = `Technical_Sites_${new Date().toISOString().split('T')[0]}.xlsx`;
-  XLSX.writeFile(workbook, filename);
+  writeSitesWorkbook(sites, 'Sites', `Technical_Sites_${new Date().toISOString().split('T')[0]}.xlsx`);
 }
 
 export function exportAllSitesToExcel(sites: SiteDetails[]) {
-  const workbook = XLSX.utils.book_new();
-
-  // Create header row
-  const headers = [
-    'Date',
-    'Mill Name',
-    'Mill Location',
-    'Unit No',
-    'POC Name',
-    'POC Contact',
-    'GPU User Name',
-    'GPU Password',
-    'Anydesk ID 1',
-    'Anydesk Password 1',
-    'Anydesk ID 2',
-    'Anydesk Password 2',
-    'Tail-Scale IP',
-    'Tail-Scale Password',
-    'Tail-Scale Account Name',
-    'Rustdesk ID 1',
-    'Rustdesk Password 1',
-    'Rustdesk ID 2',
-    'Rustdesk Password 2',
-    'PC NIC',
-    'Subnet',
-    'Default Gateway',
-    'DNS',
-    'NVR IP-1',
-    'NVR IP-2',
-    'Username',
-    'Password',
-    'Camera username',
-    'Camera Password',
-    'Camera 1',
-    'Camera 2',
-    'Camera 3',
-    'Camera 4',
-    'Camera 5',
-    'Camera 6',
-    'Camera 7',
-    'Camera 8',
-    'Camera 9',
-    'Camera 10',
-    'Camera 11',
-    'Additional Details',
-    'Hardware Completed',
-    'Data Copy',
-    'Patch 1 Date',
-    'Patch 2 Date',
-    'Completion Certificate',
-    'ROI Created',
-  ];
-
-  const data = [headers];
-
-  // Add each site as a row
-  sites.forEach((site) => {
-    data.push(getSiteRow(site).map(String));
-  });
-
-  const worksheet = XLSX.utils.aoa_to_sheet(data);
-
-  // Set column widths
-  worksheet['!cols'] = [
-    { wch: 14 }, // Date
-    { wch: 20 }, // Mill Name
-    { wch: 18 }, // Mill Location
-    { wch: 12 }, // Unit No
-    { wch: 18 }, // POC Name
-    { wch: 18 }, // POC Contact
-    { wch: 18 }, // GPU User Name
-    { wch: 18 }, // GPU Password
-    { wch: 16 }, // Anydesk ID 1
-    { wch: 18 }, // Anydesk Password 1
-    { wch: 16 }, // Anydesk ID 2
-    { wch: 18 }, // Anydesk Password 2
-    { wch: 16 }, // Tail Scale IP
-    { wch: 22 }, // Tail-Scale Password
-    { wch: 24 }, // Tail-Scale Account Name
-    { wch: 16 }, // Rustdesk ID 1
-    { wch: 18 }, // Rustdesk Password 1
-    { wch: 16 }, // Rustdesk ID 2
-    { wch: 18 }, // Rustdesk Password 2
-    { wch: 16 }, // PC NIC
-    { wch: 16 }, // Subnet
-    { wch: 18 }, // Default Gateway
-    { wch: 12 }, // DNS
-    { wch: 16 }, // NVR IP-1
-    { wch: 16 }, // NVR IP-2
-    { wch: 12 }, // Username
-    { wch: 16 }, // Password
-    { wch: 16 }, // Camera username
-    { wch: 16 }, // Camera Password
-    { wch: 16 }, // Camera 1
-    { wch: 16 }, // Camera 2
-    { wch: 16 }, // Camera 3
-    { wch: 16 }, // Camera 4
-    { wch: 16 }, // Camera 5
-    { wch: 16 }, // Camera 6
-    { wch: 16 }, // Camera 7
-    { wch: 16 }, // Camera 8
-    { wch: 16 }, // Camera 9
-    { wch: 16 }, // Camera 10
-    { wch: 16 }, // Camera 11
-    { wch: 35 }, // Additional Details
-    { wch: 18 }, // Hardware Completed
-    { wch: 14 }, // Data Copy
-    { wch: 14 }, // Patch 1 Date
-    { wch: 14 }, // Patch 2 Date
-    { wch: 22 }, // Completion Certificate
-    { wch: 14 }, // ROI Created
-  ];
-
-  // Freeze header row
-  worksheet['!freeze'] = { xSplit: 0, ySplit: 1 };
-
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sites');
-
-  const filename = `All_Sites_${new Date().toISOString().split('T')[0]}.xlsx`;
-  XLSX.writeFile(workbook, filename);
+  writeSitesWorkbook(sites, 'Sites', `All_Sites_${new Date().toISOString().split('T')[0]}.xlsx`);
 }
 
 function getProjectRow(project: ProjectTracking): (string | number)[] {
