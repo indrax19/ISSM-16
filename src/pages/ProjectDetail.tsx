@@ -1404,7 +1404,7 @@ export default function ProjectDetail() {
                     )}
                   </SelectContent>
                 </Select>
-                <label className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-200 p-3 text-sm font-semibold text-gray-900">
+                <label className="flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-gray-200 p-3 text-sm font-semibold text-gray-900">
                   <Checkbox checked={includeCertSignature} onCheckedChange={(checked) => setIncludeCertSignature(checked === true)} />
                   Include signature on certificate
                 </label>
