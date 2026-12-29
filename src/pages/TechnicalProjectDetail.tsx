@@ -730,6 +730,7 @@ export default function TechnicalProjectDetail() {
                   >
                     <option value="30">30</option>
                     <option value="50">50</option>
+                    <option value="75">75</option>
                     <option value="100">100</option>
                     <option value="all">All</option>
                   </select>
@@ -751,19 +752,6 @@ export default function TechnicalProjectDetail() {
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                          <Button
-                            key={page}
-                            variant={currentPage === page ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setCurrentPage(page)}
-                            className="h-9 min-w-9 p-0"
-                          >
-                            {page}
-                          </Button>
-                        ))}
-                      </div>
                       <Button
                         variant="outline"
                         size="sm"
