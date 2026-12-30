@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { projectTrackingAPI, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeProject, useRealtimeSites } from "@/hooks/useProjectTracking";
@@ -152,7 +152,12 @@ export default function ProjectDetail() {
   };
 
   const [certificateFormData, setCertificateFormData] = useState(getDefaultFormData());
-  const [companyProfiles, setCompanyProfiles] = useState<any[]>([]);
+  const { data: companyProfiles = [] } = useQuery({
+    queryKey: ["company-profiles"],
+    queryFn: () => companyProfileAPI.getAll(),
+    enabled: showCertificateDialog,
+    staleTime: 30 * 60 * 1000,
+  });
   const [selectedCompanyProfile, setSelectedCompanyProfile] = useState<string>("");
   const [isDownloadingCert, setIsDownloadingCert] = useState(false);
   const [isSavingCert, setIsSavingCert] = useState(false);
@@ -178,21 +183,11 @@ export default function ProjectDetail() {
     }
   }, [certificateFormData, selectedSiteForCert?.id, showCertificateDialog]);
 
-  // Load company profiles
   useEffect(() => {
-    const loadProfiles = async () => {
-      try {
-        const profiles = await companyProfileAPI.getAll();
-        setCompanyProfiles(profiles);
-        if (profiles.length > 0) {
-          setSelectedCompanyProfile(profiles[0].id || "");
-        }
-      } catch (error) {
-        console.log("Failed to load company profiles");
-      }
-    };
-    loadProfiles();
-  }, []);
+    if (!selectedCompanyProfile && companyProfiles.length > 0) {
+      setSelectedCompanyProfile(companyProfiles[0].id || "");
+    }
+  }, [companyProfiles, selectedCompanyProfile]);
 
   // Real-time subscriptions
   const {
