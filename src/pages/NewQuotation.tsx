@@ -451,6 +451,37 @@ export default function NewQuotation() {
 
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Note</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><Textarea className="w-full resize-y" value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></CardContent></Card>
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">General Terms &amp; Conditions</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><TermsRichEditor value={terms} onChange={setTerms} /></CardContent></Card>
+      <Card>
+        <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Payment Summary</CardTitle></CardHeader>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          <div className="overflow-hidden rounded-lg border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="bg-muted/60">
+                <tr className="border-b text-left">
+                  <th className="px-4 py-3 font-bold">Description</th>
+                  <th className="px-4 py-3 text-right font-bold">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b">
+                  <td className="px-4 py-2.5 font-bold">Sub-total (PKR)</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{formatPKR(subtotal)}</td>
+                </tr>
+                {taxBreakdown.map(({ taxPercent, amount }) => (
+                  <tr key={taxPercent} className="border-b">
+                    <td className="px-4 py-2.5 font-bold">GST {taxPercent}% (PKR)</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{formatPKR(amount)}</td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/40">
+                  <td className="px-4 py-3 font-bold">Grand Total (PKR)</td>
+                  <td className="px-4 py-3 text-right text-base font-bold tabular-nums">{formatPKR(total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
       <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} />
       <Card>
         <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
