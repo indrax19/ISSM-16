@@ -5,7 +5,8 @@ import type { Quotation } from "@/integrations/firebase/quotationAPI";
 import { companyProfileAPI } from "@/integrations/firebase/firestore";
 import { downloadHighQualityPDF } from "@/lib/pdfCompression";
 import { addLogoToPDF } from "@/lib/pdfLogoHelper";
-import { DEFAULT_QUOTATION_NOTE } from "@/lib/quotationDefaults";
+import { DEFAULT_COMPANY_PAYMENT_DETAILS } from "@/lib/invoiceDefaults";
+import { CLIENT_SIGNATURE_FIELDS, DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_SIGNATURES, ISSUER_SIGNATURE_FIELDS, SIGNATURE_INSTRUCTION, formatSignatureDate } from "@/lib/quotationDefaults";
 
 const money = (amount: number) => amount.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const itemAmount = (item: Quotation["items"][number]) => Number.isFinite(item.quantity) && Number.isFinite(item.unitPrice) ? item.quantity * item.unitPrice : 0;
@@ -190,9 +191,11 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
   const addressLines = quotation.customerAddress
     ? drawLeftField("Address", quotation.customerAddress, margin, y, pageWidth - margin * 2 - 89)
     : 1;
-  drawRightField(`${documentType} Ref`, quotation.quoteReference || quotation.quotationNo, pageWidth - margin, y);
+  drawRightField(`${documentType} No`, quotation.quotationNo, pageWidth - margin, y);
   y += Math.max(5, addressLines * 4);
   if (quotation.customerPhone) drawLeftField("Phone", quotation.customerPhone, margin, y, pageWidth - margin * 2 - 89);
+  drawRightField(`${documentType} Ref`, quotation.quoteReference || "—", pageWidth - margin, y);
+  y += 5;
   drawRightField("FBR Ref", quotation.fbrReference || "—", pageWidth - margin, y);
   y += 6;
 
@@ -317,12 +320,15 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
     y += 12 + noteLines.length * 4;
   }
 
-  if (documentType === "Invoice" && paymentDetails) {
-    const columnWidth = (pageWidth - margin * 2) / 2;
+  const drawCompanyPaymentBlock = (details: CompanyPaymentDetails, showCompany: boolean, showPayment: boolean) => {
+    const sections = [
+      ...(showCompany ? [{ title: "COMPANY DETAILS", rows: [["Company Name", details.companyName], ["Address", details.address], ["NTN #", details.ntn], ["Website", details.website]] as [string, string][] }] : []),
+      ...(showPayment ? [{ title: "BANK / PAYMENT DETAILS", rows: [["Bank", details.bankName], ["Account Title", details.accountTitle], ["Account No.", details.accountNo], ["IBAN", details.iban], ["Branch", details.branch]] as [string, string][] }] : []),
+    ];
+    if (!sections.length) return;
+    const columnWidth = (pageWidth - margin * 2) / sections.length;
     const lineHeight = 3.8;
     const headerHeight = 6;
-    const companyRows: [string, string][] = [["Company Name", paymentDetails.companyName], ["Address", paymentDetails.address], ["NTN #", paymentDetails.ntn], ["Website", paymentDetails.website]];
-    const bankRows: [string, string][] = [["Bank", paymentDetails.bankName], ["Account Title", paymentDetails.accountTitle], ["Account No.", paymentDetails.accountNo], ["IBAN", paymentDetails.iban], ["Branch", paymentDetails.branch]];
     const drawDetailColumn = (rows: [string, string][], x: number, top: number, draw: boolean) => {
       let cursor = top;
       pdf.setFontSize(7);
@@ -343,27 +349,29 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
       }
       return cursor;
     };
-    const bodyHeight = Math.max(
-      drawDetailColumn(companyRows, margin + 2, 0, false),
-      drawDetailColumn(bankRows, margin + columnWidth + 2, 0, false),
-    ) + 5;
+    const bodyHeight = Math.max(...sections.map(({ rows }) => drawDetailColumn(rows, 0, 0, false))) + 5;
     ensureSpace(headerHeight + bodyHeight + 6);
     pdf.setFillColor(245, 245, 245);
     pdf.setDrawColor(185, 185, 185);
     pdf.setLineWidth(0.15);
     pdf.rect(margin, y, pageWidth - margin * 2, headerHeight, "FD");
     pdf.rect(margin, y, pageWidth - margin * 2, headerHeight + bodyHeight, "S");
-    pdf.line(margin + columnWidth, y, margin + columnWidth, y + headerHeight + bodyHeight);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(7);
     pdf.setTextColor(25);
-    pdf.text("COMPANY DETAILS", margin + columnWidth / 2, y + 4, { align: "center" });
-    pdf.text("BANK / PAYMENT DETAILS", margin + columnWidth * 1.5, y + 4, { align: "center" });
+    sections.forEach(({ title }, index) => {
+      const columnLeft = margin + columnWidth * index;
+      if (index > 0) pdf.line(columnLeft, y, columnLeft, y + headerHeight + bodyHeight);
+      pdf.text(title, columnLeft + columnWidth / 2, y + 4, { align: "center" });
+    });
     pdf.setTextColor(30);
     const bodyTop = y + headerHeight + 3.5;
-    drawDetailColumn(companyRows, margin + 2, bodyTop, true);
-    drawDetailColumn(bankRows, margin + columnWidth + 2, bodyTop, true);
+    sections.forEach(({ rows }, index) => drawDetailColumn(rows, margin + columnWidth * index + 2, bodyTop, true));
     y += headerHeight + bodyHeight + 6;
+  };
+
+  if (documentType === "Invoice" && paymentDetails) {
+    drawCompanyPaymentBlock(paymentDetails, true, true);
   }
 
   if (documentType === "Quote") {
@@ -399,6 +407,102 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
       }
       if (block.type === "heading" || block.type === "paragraph") y += 1;
     }
+
+    const subtotal = quotation.items.reduce((sum, item) => sum + itemAmount(item), 0);
+    const taxByRate = new Map<number, number>();
+    quotation.items.forEach((item) => {
+      const taxPercent = itemTaxRate(item);
+      if (taxPercent <= 0) return;
+      taxByRate.set(taxPercent, (taxByRate.get(taxPercent) || 0) + itemTaxValue(itemAmount(item), taxPercent));
+    });
+    const taxes = Array.from(taxByRate, ([taxPercent, amount]) => ({ taxPercent, amount }))
+      .sort((first, second) => first.taxPercent - second.taxPercent);
+    const grandTotal = subtotal + taxes.reduce((sum, tax) => sum + tax.amount, 0);
+    const summaryRows = [
+      ["Sub-total (PKR)", money(subtotal)],
+      ...taxes.map(({ taxPercent, amount }) => [`GST ${taxPercent}% (PKR)`, money(amount)]),
+      ["Grand Total (PKR)", money(grandTotal)],
+    ];
+    y += 4;
+    autoTable(pdf, {
+      startY: y,
+      margin: { left: margin, right: margin, top: pageBodyTop },
+      head: [["Description", "Amount"]],
+      body: summaryRows,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 2, textColor: [30, 30, 30], lineColor: [185, 185, 185], lineWidth: 0.15 },
+      headStyles: { fillColor: [245, 245, 245], textColor: [25, 25, 25], fontStyle: "bold", halign: "center" },
+      columnStyles: { 0: { cellWidth: "auto", fontStyle: "bold" }, 1: { cellWidth: 45, halign: "right", fontStyle: "bold" } },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.row.index === summaryRows.length - 1) {
+          data.cell.styles.fillColor = [235, 235, 235];
+          data.cell.styles.fontSize = 9;
+        }
+      },
+    });
+    y = (pdf as any).lastAutoTable.finalY + 6;
+
+    if (quotation.showSignaturesInPdf ?? true) {
+      const signatures = quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES;
+      const gap = 6;
+      const boxWidth = (pageWidth - margin * 2 - gap) / 2;
+      const valueWidth = boxWidth - 36;
+      const stampHeight = 24;
+      const parties = [
+        { title: signatures.clientTitle, party: signatures.client, fields: CLIENT_SIGNATURE_FIELDS, date: "" },
+        { title: signatures.issuerTitle, party: signatures.issuer, fields: ISSUER_SIGNATURE_FIELDS, date: formatSignatureDate(quotation.issueDate) },
+      ];
+      pdf.setFontSize(8);
+      pdf.setFont("helvetica", "bold");
+      const titles = parties.map(({ title }) => pdf.splitTextToSize(title.toUpperCase(), boxWidth - 8) as string[]);
+      pdf.setFont("helvetica", "normal");
+      const columns = parties.map(({ party, fields, date }) => [...fields.map(([key, label]) => [label, party[key]]), ["Date", date]]
+        .map(([label, value]) => ({ label, lines: pdf.splitTextToSize(value, valueWidth) as string[] })));
+      const titleHeight = Math.max(...titles.map((lines) => lines.length)) * 4 + 4;
+      const rowHeights = columns[0].map((_, row) => Math.max(1, ...columns.map((column) => column[row].lines.length)) * 3.6 + 2.4);
+      const boxHeight = titleHeight + rowHeights.reduce((sum, height) => sum + height, 0) + stampHeight + 6;
+      const instructionLines = pdf.splitTextToSize(`For the client: ${SIGNATURE_INSTRUCTION}`, pageWidth - margin * 2) as string[];
+      y += 4;
+      ensureSpace(boxHeight + 5 + instructionLines.length * 4);
+
+      columns.forEach((column, index) => {
+        const x = margin + index * (boxWidth + gap);
+        pdf.setDrawColor(185, 185, 185);
+        pdf.setLineWidth(0.2);
+        pdf.roundedRect(x, y, boxWidth, boxHeight, 1.5, 1.5, "S");
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(20, 125, 130);
+        pdf.text(titles[index], x + 4, y + 5);
+        let rowY = y + titleHeight + 4;
+        column.forEach(({ label, lines }, row) => {
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(90);
+          pdf.text(label, x + 4, rowY);
+          pdf.setTextColor(20);
+          pdf.text(lines, x + 32, rowY);
+          const underline = rowY + rowHeights[row] - 4.4;
+          pdf.line(x + 32, underline, x + boxWidth - 4, underline);
+          rowY += rowHeights[row];
+        });
+        pdf.setLineDashPattern([1, 1], 0);
+        pdf.roundedRect(x + 4, rowY - 1, boxWidth - 8, stampHeight, 1.5, 1.5, "S");
+        pdf.setLineDashPattern([], 0);
+        pdf.setTextColor(150);
+        pdf.text("Signature and company stamp", x + 7, rowY + 3.5);
+      });
+      y += boxHeight + 5;
+      pdf.setTextColor(30);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(instructionLines, margin, y);
+      y += instructionLines.length * 4;
+    }
+
+    y += 4;
+    drawCompanyPaymentBlock(
+      { ...DEFAULT_COMPANY_PAYMENT_DETAILS, ...(paymentDetails ?? quotation.paymentDetails) },
+      quotation.showCompanyDetailsInPdf ?? true,
+      quotation.showPaymentDetailsInPdf ?? true,
+    );
   }
 
   const pageCount = pdf.getNumberOfPages();

@@ -12,19 +12,7 @@ import { CompanyPaymentDetails, invoiceAPI, Invoice, InvoiceItem } from "@/integ
 import { CompanyProfile, companyProfileAPI } from "@/integrations/firebase/firestore";
 import { parentProjectsAPI, ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { downloadInvoicePDF } from "@/lib/invoicePdfGenerator";
-import { DEFAULT_COMPANY_PAYMENT_DETAILS, DEFAULT_INVOICE_TERMS } from "@/lib/invoiceDefaults";
-
-const COMPANY_PAYMENT_FIELDS: { key: keyof CompanyPaymentDetails; label: string }[] = [
-  { key: "companyName", label: "Company Name" },
-  { key: "address", label: "Address" },
-  { key: "ntn", label: "NTN #" },
-  { key: "website", label: "Website" },
-  { key: "bankName", label: "Bank" },
-  { key: "accountTitle", label: "Account Title" },
-  { key: "accountNo", label: "Account No." },
-  { key: "iban", label: "IBAN" },
-  { key: "branch", label: "Branch" },
-];
+import { COMPANY_PAYMENT_FIELDS, DEFAULT_COMPANY_PAYMENT_DETAILS, DEFAULT_INVOICE_TERMS } from "@/lib/invoiceDefaults";
 
 const paymentDetailsFromProfile = (profile: CompanyProfile): CompanyPaymentDetails => {
   const account = profile.bankAccounts?.[0];
@@ -454,9 +442,9 @@ export default function NewInvoice() {
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Note</CardTitle></CardHeader><CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0"><div className="flex items-center gap-2"><Checkbox id="show-note-in-pdf" checked={showNoteInPdf} onCheckedChange={(checked) => setShowNoteInPdf(checked === true)} /><Label htmlFor="show-note-in-pdf" className="cursor-pointer font-normal">Show note in PDF</Label></div><Textarea className="w-full resize-y" value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></CardContent></Card>
       <Card>
         <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-2 sm:p-6 sm:pt-0">
+        <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
           {bankAccounts.length > 0 && (
-            <div className="space-y-2 sm:col-span-2">
+            <div className="space-y-2 sm:col-span-3">
               <Label htmlFor="bank-account-select">Bank Account</Label>
               <select
                 id="bank-account-select"
@@ -476,7 +464,7 @@ export default function NewInvoice() {
             </div>
           )}
           {COMPANY_PAYMENT_FIELDS.map(({ key, label }) => (
-            <div key={key} className={key === "address" || key === "branch" ? "space-y-2 sm:col-span-2" : "space-y-2"}>
+            <div key={key} className="space-y-2">
               <Label htmlFor={`company-${key}`}>{label}</Label>
               <Input
                 id={`company-${key}`}

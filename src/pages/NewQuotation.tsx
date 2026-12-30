@@ -12,7 +12,11 @@ import { quotationAPI, Quotation, QuotationItem } from "@/integrations/firebase/
 import { CompanyProfile, companyProfileAPI } from "@/integrations/firebase/firestore";
 import { parentProjectsAPI, ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { downloadQuotationPDF } from "@/lib/quotationPdfGenerator";
-import { DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_TERMS } from "@/lib/quotationDefaults";
+import { DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_SIGNATURES, DEFAULT_QUOTATION_TERMS } from "@/lib/quotationDefaults";
+import { COMPANY_PAYMENT_FIELDS, DEFAULT_COMPANY_PAYMENT_DETAILS } from "@/lib/invoiceDefaults";
+import type { CompanyPaymentDetails } from "@/integrations/firebase/invoiceAPI";
+import { QuotationSignatureSection } from "@/components/QuotationSignatureSection";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function termsTextToHtml(text: string) {
   // Keep existing saved plain-text terms readable when opening an older quotation.
@@ -142,6 +146,13 @@ export default function NewQuotation() {
   const [items, setItems] = useState<QuotationItem[]>([emptyQuotationItem()]);
   const [note, setNote] = useState(DEFAULT_QUOTATION_NOTE);
   const [terms, setTerms] = useState(DEFAULT_QUOTATION_TERMS);
+  const [signatures, setSignatures] = useState(DEFAULT_QUOTATION_SIGNATURES);
+  const [paymentDetails, setPaymentDetails] = useState<CompanyPaymentDetails>(DEFAULT_COMPANY_PAYMENT_DETAILS);
+  const [showSignaturesInPdf, setShowSignaturesInPdf] = useState(true);
+  const [showCompanyDetailsInPdf, setShowCompanyDetailsInPdf] = useState(true);
+  const [showPaymentDetailsInPdf, setShowPaymentDetailsInPdf] = useState(true);
+  const bankAccounts = profiles.find((profile) => profile.id === companyProfileId)?.bankAccounts ?? [];
+  const selectedBankAccountId = bankAccounts.find((account) => account.bankName === paymentDetails.bankName && account.accountNo === paymentDetails.accountNo)?.id ?? "";
   const itemGroups = useMemo(() => (["Hardware", "Software"] as const).map((itemType) => ({
     itemType,
     entries: items.flatMap((item, index) => (item.itemType || "Hardware") === itemType ? [{ item, index }] : []),
@@ -194,6 +205,11 @@ export default function NewQuotation() {
       setItems(quotation.items?.length ? quotation.items.map((item) => ({ ...item, itemType: item.itemType || "Hardware", taxPercent: item.taxPercent ?? 0 })) : [emptyQuotationItem()]);
       setNote(quotation.note ?? DEFAULT_QUOTATION_NOTE);
       setTerms(quotation.terms ?? DEFAULT_QUOTATION_TERMS);
+      setSignatures(quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES);
+      setPaymentDetails({ ...DEFAULT_COMPANY_PAYMENT_DETAILS, ...quotation.paymentDetails });
+      setShowSignaturesInPdf(quotation.showSignaturesInPdf ?? true);
+      setShowCompanyDetailsInPdf(quotation.showCompanyDetailsInPdf ?? true);
+      setShowPaymentDetailsInPdf(quotation.showPaymentDetailsInPdf ?? true);
       setCompanyProfileId(quotation.companyProfileId || "");
       setSectorProjectId(quotation.sectorProjectId || "");
     }).catch(() => toast.error("Failed to load quotation")).finally(() => setLoading(false));
@@ -250,6 +266,11 @@ export default function NewQuotation() {
         items: displayItems.map(({ item }) => ({ ...item, itemType: item.itemType || "Hardware" })),
         note,
         terms,
+        signatures,
+        paymentDetails,
+        showSignaturesInPdf,
+        showCompanyDetailsInPdf,
+        showPaymentDetailsInPdf,
         companyProfileId: companyProfileId || undefined,
         companyProfileName: profile?.company_name,
         sectorProjectId: sectorProjectId || undefined,
@@ -440,6 +461,83 @@ export default function NewQuotation() {
 
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Note</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><Textarea className="w-full resize-y" value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></CardContent></Card>
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">General Terms &amp; Conditions</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><TermsRichEditor value={terms} onChange={setTerms} /></CardContent></Card>
+      <Card>
+        <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Payment Summary</CardTitle></CardHeader>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          <div className="overflow-hidden rounded-lg border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="bg-muted/60">
+                <tr className="border-b text-left">
+                  <th className="px-4 py-3 font-bold">Description</th>
+                  <th className="px-4 py-3 text-right font-bold">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b">
+                  <td className="px-4 py-2.5 font-bold">Sub-total (PKR)</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{formatPKR(subtotal)}</td>
+                </tr>
+                {taxBreakdown.map(({ taxPercent, amount }) => (
+                  <tr key={taxPercent} className="border-b">
+                    <td className="px-4 py-2.5 font-bold">GST {taxPercent}% (PKR)</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{formatPKR(amount)}</td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/40">
+                  <td className="px-4 py-3 font-bold">Grand Total (PKR)</td>
+                  <td className="px-4 py-3 text-right text-base font-bold tabular-nums">{formatPKR(total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+      <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} showInPdf={showSignaturesInPdf} onShowInPdfChange={setShowSignaturesInPdf} />
+      <Card>
+        <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
+          <div className="flex flex-col gap-3 sm:col-span-3 sm:flex-row sm:gap-6">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox id="show-company-details-in-pdf" checked={showCompanyDetailsInPdf} onCheckedChange={(checked) => setShowCompanyDetailsInPdf(checked === true)} />
+              Show company details in PDF
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox id="show-payment-details-in-pdf" checked={showPaymentDetailsInPdf} onCheckedChange={(checked) => setShowPaymentDetailsInPdf(checked === true)} />
+              Show payment details in PDF
+            </label>
+          </div>
+          {bankAccounts.length > 0 && (
+            <div className="space-y-2 sm:col-span-3">
+              <Label htmlFor="quotation-bank-account-select">Bank Account</Label>
+              <select
+                id="quotation-bank-account-select"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={selectedBankAccountId}
+                onChange={(event) => {
+                  const account = bankAccounts.find((item) => item.id === event.target.value);
+                  if (!account) return;
+                  setPaymentDetails((current) => ({ ...current, bankName: account.bankName, accountTitle: account.accountTitle, accountNo: account.accountNo, iban: account.iban, branch: account.branch }));
+                }}
+              >
+                <option value="">Select bank account</option>
+                {bankAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.bankName} - {account.accountNo}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {COMPANY_PAYMENT_FIELDS.map(({ key, label }) => (
+            <div key={key} className="space-y-2">
+              <Label htmlFor={`quotation-company-${key}`}>{label}</Label>
+              <Input
+                id={`quotation-company-${key}`}
+                value={paymentDetails[key]}
+                onChange={(event) => setPaymentDetails((current) => ({ ...current, [key]: event.target.value }))}
+              />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={() => navigate("/quotations")}>Cancel</Button>
