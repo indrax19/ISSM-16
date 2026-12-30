@@ -400,6 +400,40 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
       if (block.type === "heading" || block.type === "paragraph") y += 1;
     }
 
+    const subtotal = quotation.items.reduce((sum, item) => sum + itemAmount(item), 0);
+    const taxByRate = new Map<number, number>();
+    quotation.items.forEach((item) => {
+      const taxPercent = itemTaxRate(item);
+      if (taxPercent <= 0) return;
+      taxByRate.set(taxPercent, (taxByRate.get(taxPercent) || 0) + itemTaxValue(itemAmount(item), taxPercent));
+    });
+    const taxes = Array.from(taxByRate, ([taxPercent, amount]) => ({ taxPercent, amount }))
+      .sort((first, second) => first.taxPercent - second.taxPercent);
+    const grandTotal = subtotal + taxes.reduce((sum, tax) => sum + tax.amount, 0);
+    const summaryRows = [
+      ["Sub-total (PKR)", money(subtotal)],
+      ...taxes.map(({ taxPercent, amount }) => [`GST ${taxPercent}% (PKR)`, money(amount)]),
+      ["Grand Total (PKR)", money(grandTotal)],
+    ];
+    y += 4;
+    autoTable(pdf, {
+      startY: y,
+      margin: { left: margin, right: margin, top: pageBodyTop },
+      head: [["Description", "Amount"]],
+      body: summaryRows,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 2, textColor: [30, 30, 30], lineColor: [185, 185, 185], lineWidth: 0.15 },
+      headStyles: { fillColor: [245, 245, 245], textColor: [25, 25, 25], fontStyle: "bold" },
+      columnStyles: { 0: { cellWidth: "auto", fontStyle: "bold" }, 1: { cellWidth: 45, halign: "right", fontStyle: "bold" } },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.row.index === summaryRows.length - 1) {
+          data.cell.styles.fillColor = [235, 235, 235];
+          data.cell.styles.fontSize = 9;
+        }
+      },
+    });
+    y = (pdf as any).lastAutoTable.finalY + 6;
+
     const signatures = quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES;
     const gap = 6;
     const boxWidth = (pageWidth - margin * 2 - gap) / 2;
