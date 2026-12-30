@@ -61,6 +61,8 @@ export interface Quotation {
   terms: string;
   signatures?: QuotationSignatures;
   paymentDetails?: CompanyPaymentDetails;
+  showCompanyDetailsInPdf?: boolean;
+  showPaymentDetailsInPdf?: boolean;
   companyProfileId?: string;
   companyProfileName?: string;
   sectorProjectId?: string;

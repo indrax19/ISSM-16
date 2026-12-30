@@ -5,6 +5,7 @@ import type { Quotation } from "@/integrations/firebase/quotationAPI";
 import { companyProfileAPI } from "@/integrations/firebase/firestore";
 import { downloadHighQualityPDF } from "@/lib/pdfCompression";
 import { addLogoToPDF } from "@/lib/pdfLogoHelper";
+import { DEFAULT_COMPANY_PAYMENT_DETAILS } from "@/lib/invoiceDefaults";
 import { CLIENT_SIGNATURE_FIELDS, DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_SIGNATURES, ISSUER_SIGNATURE_FIELDS, SIGNATURE_INSTRUCTION, formatSignatureDate } from "@/lib/quotationDefaults";
 
 const money = (amount: number) => amount.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -317,12 +318,15 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
     y += 12 + noteLines.length * 4;
   }
 
-  if (documentType === "Invoice" && paymentDetails) {
-    const columnWidth = (pageWidth - margin * 2) / 2;
+  const drawCompanyPaymentBlock = (details: CompanyPaymentDetails, showCompany: boolean, showPayment: boolean) => {
+    const sections = [
+      ...(showCompany ? [{ title: "COMPANY DETAILS", rows: [["Company Name", details.companyName], ["Address", details.address], ["NTN #", details.ntn], ["Website", details.website]] as [string, string][] }] : []),
+      ...(showPayment ? [{ title: "BANK / PAYMENT DETAILS", rows: [["Bank", details.bankName], ["Account Title", details.accountTitle], ["Account No.", details.accountNo], ["IBAN", details.iban], ["Branch", details.branch]] as [string, string][] }] : []),
+    ];
+    if (!sections.length) return;
+    const columnWidth = (pageWidth - margin * 2) / sections.length;
     const lineHeight = 3.8;
     const headerHeight = 6;
-    const companyRows: [string, string][] = [["Company Name", paymentDetails.companyName], ["Address", paymentDetails.address], ["NTN #", paymentDetails.ntn], ["Website", paymentDetails.website]];
-    const bankRows: [string, string][] = [["Bank", paymentDetails.bankName], ["Account Title", paymentDetails.accountTitle], ["Account No.", paymentDetails.accountNo], ["IBAN", paymentDetails.iban], ["Branch", paymentDetails.branch]];
     const drawDetailColumn = (rows: [string, string][], x: number, top: number, draw: boolean) => {
       let cursor = top;
       pdf.setFontSize(7);
@@ -343,27 +347,29 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
       }
       return cursor;
     };
-    const bodyHeight = Math.max(
-      drawDetailColumn(companyRows, margin + 2, 0, false),
-      drawDetailColumn(bankRows, margin + columnWidth + 2, 0, false),
-    ) + 5;
+    const bodyHeight = Math.max(...sections.map(({ rows }) => drawDetailColumn(rows, 0, 0, false))) + 5;
     ensureSpace(headerHeight + bodyHeight + 6);
     pdf.setFillColor(245, 245, 245);
     pdf.setDrawColor(185, 185, 185);
     pdf.setLineWidth(0.15);
     pdf.rect(margin, y, pageWidth - margin * 2, headerHeight, "FD");
     pdf.rect(margin, y, pageWidth - margin * 2, headerHeight + bodyHeight, "S");
-    pdf.line(margin + columnWidth, y, margin + columnWidth, y + headerHeight + bodyHeight);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(7);
     pdf.setTextColor(25);
-    pdf.text("COMPANY DETAILS", margin + columnWidth / 2, y + 4, { align: "center" });
-    pdf.text("BANK / PAYMENT DETAILS", margin + columnWidth * 1.5, y + 4, { align: "center" });
+    sections.forEach(({ title }, index) => {
+      const columnLeft = margin + columnWidth * index;
+      if (index > 0) pdf.line(columnLeft, y, columnLeft, y + headerHeight + bodyHeight);
+      pdf.text(title, columnLeft + columnWidth / 2, y + 4, { align: "center" });
+    });
     pdf.setTextColor(30);
     const bodyTop = y + headerHeight + 3.5;
-    drawDetailColumn(companyRows, margin + 2, bodyTop, true);
-    drawDetailColumn(bankRows, margin + columnWidth + 2, bodyTop, true);
+    sections.forEach(({ rows }, index) => drawDetailColumn(rows, margin + columnWidth * index + 2, bodyTop, true));
     y += headerHeight + bodyHeight + 6;
+  };
+
+  if (documentType === "Invoice" && paymentDetails) {
+    drawCompanyPaymentBlock(paymentDetails, true, true);
   }
 
   if (documentType === "Quote") {
@@ -486,6 +492,13 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
     pdf.setFont("helvetica", "normal");
     pdf.text(instructionLines, margin, y);
     y += instructionLines.length * 4;
+
+    y += 4;
+    drawCompanyPaymentBlock(
+      { ...DEFAULT_COMPANY_PAYMENT_DETAILS, ...(paymentDetails ?? quotation.paymentDetails) },
+      quotation.showCompanyDetailsInPdf ?? true,
+      quotation.showPaymentDetailsInPdf ?? true,
+    );
   }
 
   const pageCount = pdf.getNumberOfPages();

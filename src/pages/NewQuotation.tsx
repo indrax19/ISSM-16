@@ -16,6 +16,7 @@ import { DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_SIGNATURES, DEFAULT_QUOTATION
 import { COMPANY_PAYMENT_FIELDS, DEFAULT_COMPANY_PAYMENT_DETAILS } from "@/lib/invoiceDefaults";
 import type { CompanyPaymentDetails } from "@/integrations/firebase/invoiceAPI";
 import { QuotationSignatureSection } from "@/components/QuotationSignatureSection";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function termsTextToHtml(text: string) {
   // Keep existing saved plain-text terms readable when opening an older quotation.
@@ -147,6 +148,8 @@ export default function NewQuotation() {
   const [terms, setTerms] = useState(DEFAULT_QUOTATION_TERMS);
   const [signatures, setSignatures] = useState(DEFAULT_QUOTATION_SIGNATURES);
   const [paymentDetails, setPaymentDetails] = useState<CompanyPaymentDetails>(DEFAULT_COMPANY_PAYMENT_DETAILS);
+  const [showCompanyDetailsInPdf, setShowCompanyDetailsInPdf] = useState(true);
+  const [showPaymentDetailsInPdf, setShowPaymentDetailsInPdf] = useState(true);
   const bankAccounts = profiles.find((profile) => profile.id === companyProfileId)?.bankAccounts ?? [];
   const selectedBankAccountId = bankAccounts.find((account) => account.bankName === paymentDetails.bankName && account.accountNo === paymentDetails.accountNo)?.id ?? "";
   const itemGroups = useMemo(() => (["Hardware", "Software"] as const).map((itemType) => ({
@@ -203,6 +206,8 @@ export default function NewQuotation() {
       setTerms(quotation.terms ?? DEFAULT_QUOTATION_TERMS);
       setSignatures(quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES);
       setPaymentDetails({ ...DEFAULT_COMPANY_PAYMENT_DETAILS, ...quotation.paymentDetails });
+      setShowCompanyDetailsInPdf(quotation.showCompanyDetailsInPdf ?? true);
+      setShowPaymentDetailsInPdf(quotation.showPaymentDetailsInPdf ?? true);
       setCompanyProfileId(quotation.companyProfileId || "");
       setSectorProjectId(quotation.sectorProjectId || "");
     }).catch(() => toast.error("Failed to load quotation")).finally(() => setLoading(false));
@@ -261,6 +266,8 @@ export default function NewQuotation() {
         terms,
         signatures,
         paymentDetails,
+        showCompanyDetailsInPdf,
+        showPaymentDetailsInPdf,
         companyProfileId: companyProfileId || undefined,
         companyProfileName: profile?.company_name,
         sectorProjectId: sectorProjectId || undefined,
@@ -486,6 +493,16 @@ export default function NewQuotation() {
       <Card>
         <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
         <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
+          <div className="flex flex-col gap-3 sm:col-span-3 sm:flex-row sm:gap-6">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox id="show-company-details-in-pdf" checked={showCompanyDetailsInPdf} onCheckedChange={(checked) => setShowCompanyDetailsInPdf(checked === true)} />
+              Show company details in PDF
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox id="show-payment-details-in-pdf" checked={showPaymentDetailsInPdf} onCheckedChange={(checked) => setShowPaymentDetailsInPdf(checked === true)} />
+              Show payment details in PDF
+            </label>
+          </div>
           {bankAccounts.length > 0 && (
             <div className="space-y-2 sm:col-span-3">
               <Label htmlFor="quotation-bank-account-select">Bank Account</Label>
