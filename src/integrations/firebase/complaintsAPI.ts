@@ -13,6 +13,7 @@ import {
   orderBy,
   limit,
   startAfter,
+  where,
   type QueryDocumentSnapshot,
   type DocumentData,
 } from "firebase/firestore";
@@ -198,6 +199,42 @@ export const complaintsAPI = {
           : error.message || "Failed to delete complaint"
       );
     }
+  },
+
+  subscribeUnresolvedCount(callback: (count: number) => void): Unsubscribe {
+    const q = query(
+      collection(db, "complaints"),
+      where("status", "in", ["Open", "In Progress", "Waiting for Response", "Pending", "On Hold"])
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => callback(snapshot.size),
+      (error) => {
+        if (handleFirestoreError(error)) return;
+        console.error("Error in unresolved complaints subscription:", error);
+      }
+    );
+  },
+
+  subscribeCreatedAfter(
+    since: string,
+    callback: (complaint: Complaint) => void
+  ): Unsubscribe {
+    const q = query(collection(db, "complaints"), where("createdTime", ">", since));
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            callback({ id: change.doc.id, ...change.doc.data() } as Complaint);
+          }
+        });
+      },
+      (error) => {
+        if (handleFirestoreError(error)) return;
+        console.error("Error in new complaints subscription:", error);
+      }
+    );
   },
 
   subscribeAll(

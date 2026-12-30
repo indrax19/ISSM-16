@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, initializeFirestore, memoryLocalCache, connectFirestoreEmulator } from "firebase/firestore";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 import { getMessaging, Messaging } from "firebase/messaging";
@@ -23,9 +23,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const firebaseApp = app;
 
-// Initialize Firestore with memory cache only (better for network-restricted environments)
+// Cached on disk so listeners resumed within 30 minutes are billed only for changed documents
 export const db = initializeFirestore(app, {
-  localCache: memoryLocalCache()
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
 
 // Initialize Firebase Auth
