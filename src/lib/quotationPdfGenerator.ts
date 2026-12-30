@@ -191,9 +191,11 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
   const addressLines = quotation.customerAddress
     ? drawLeftField("Address", quotation.customerAddress, margin, y, pageWidth - margin * 2 - 89)
     : 1;
-  drawRightField(`${documentType} Ref`, quotation.quoteReference || quotation.quotationNo, pageWidth - margin, y);
+  drawRightField(`${documentType} No`, quotation.quotationNo, pageWidth - margin, y);
   y += Math.max(5, addressLines * 4);
   if (quotation.customerPhone) drawLeftField("Phone", quotation.customerPhone, margin, y, pageWidth - margin * 2 - 89);
+  drawRightField(`${documentType} Ref`, quotation.quoteReference || "—", pageWidth - margin, y);
+  y += 5;
   drawRightField("FBR Ref", quotation.fbrReference || "—", pageWidth - margin, y);
   y += 6;
 
