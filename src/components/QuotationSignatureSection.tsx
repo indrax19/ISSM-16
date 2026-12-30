@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { QuotationSignatureParty, QuotationSignatures } from "@/integrations/firebase/quotationAPI";
 import { CLIENT_SIGNATURE_FIELDS, ISSUER_SIGNATURE_FIELDS, SIGNATURE_INSTRUCTION, formatSignatureDate } from "@/lib/quotationDefaults";
@@ -7,9 +8,11 @@ interface Props {
   value: QuotationSignatures;
   issueDate: string;
   onChange: (value: QuotationSignatures) => void;
+  showInPdf: boolean;
+  onShowInPdfChange: (checked: boolean) => void;
 }
 
-export function QuotationSignatureSection({ value, issueDate, onChange }: Props) {
+export function QuotationSignatureSection({ value, issueDate, onChange, showInPdf, onShowInPdfChange }: Props) {
   const block = (side: "client" | "issuer", fields: [keyof QuotationSignatureParty, string][], date: string) => {
     const titleKey = side === "client" ? "clientTitle" : "issuerTitle";
     return (
@@ -38,7 +41,13 @@ export function QuotationSignatureSection({ value, issueDate, onChange }: Props)
         {block("client", CLIENT_SIGNATURE_FIELDS, "")}
         {block("issuer", ISSUER_SIGNATURE_FIELDS, formatSignatureDate(issueDate))}
       </div>
-      <p className="text-sm text-muted-foreground"><strong className="text-foreground">For the client:</strong> {SIGNATURE_INSTRUCTION}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <p className="text-sm text-muted-foreground"><strong className="text-foreground">For the client:</strong> {SIGNATURE_INSTRUCTION}</p>
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+          <Checkbox id="show-signatures-in-pdf" checked={showInPdf} onCheckedChange={(checked) => onShowInPdfChange(checked === true)} />
+          Show signature section in PDF
+        </label>
+      </div>
     </div>
   );
 }

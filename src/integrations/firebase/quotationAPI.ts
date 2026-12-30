@@ -60,6 +60,7 @@ export interface Quotation {
   note: string;
   terms: string;
   signatures?: QuotationSignatures;
+  showSignaturesInPdf?: boolean;
   paymentDetails?: CompanyPaymentDetails;
   showCompanyDetailsInPdf?: boolean;
   showPaymentDetailsInPdf?: boolean;

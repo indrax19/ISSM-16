@@ -440,58 +440,60 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
     });
     y = (pdf as any).lastAutoTable.finalY + 6;
 
-    const signatures = quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES;
-    const gap = 6;
-    const boxWidth = (pageWidth - margin * 2 - gap) / 2;
-    const valueWidth = boxWidth - 36;
-    const stampHeight = 24;
-    const parties = [
-      { title: signatures.clientTitle, party: signatures.client, fields: CLIENT_SIGNATURE_FIELDS, date: "" },
-      { title: signatures.issuerTitle, party: signatures.issuer, fields: ISSUER_SIGNATURE_FIELDS, date: formatSignatureDate(quotation.issueDate) },
-    ];
-    pdf.setFontSize(8);
-    pdf.setFont("helvetica", "bold");
-    const titles = parties.map(({ title }) => pdf.splitTextToSize(title.toUpperCase(), boxWidth - 8) as string[]);
-    pdf.setFont("helvetica", "normal");
-    const columns = parties.map(({ party, fields, date }) => [...fields.map(([key, label]) => [label, party[key]]), ["Date", date]]
-      .map(([label, value]) => ({ label, lines: pdf.splitTextToSize(value, valueWidth) as string[] })));
-    const titleHeight = Math.max(...titles.map((lines) => lines.length)) * 4 + 4;
-    const rowHeights = columns[0].map((_, row) => Math.max(1, ...columns.map((column) => column[row].lines.length)) * 3.6 + 2.4);
-    const boxHeight = titleHeight + rowHeights.reduce((sum, height) => sum + height, 0) + stampHeight + 6;
-    const instructionLines = pdf.splitTextToSize(`For the client: ${SIGNATURE_INSTRUCTION}`, pageWidth - margin * 2) as string[];
-    y += 4;
-    ensureSpace(boxHeight + 5 + instructionLines.length * 4);
-
-    columns.forEach((column, index) => {
-      const x = margin + index * (boxWidth + gap);
-      pdf.setDrawColor(185, 185, 185);
-      pdf.setLineWidth(0.2);
-      pdf.roundedRect(x, y, boxWidth, boxHeight, 1.5, 1.5, "S");
+    if (quotation.showSignaturesInPdf ?? true) {
+      const signatures = quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES;
+      const gap = 6;
+      const boxWidth = (pageWidth - margin * 2 - gap) / 2;
+      const valueWidth = boxWidth - 36;
+      const stampHeight = 24;
+      const parties = [
+        { title: signatures.clientTitle, party: signatures.client, fields: CLIENT_SIGNATURE_FIELDS, date: "" },
+        { title: signatures.issuerTitle, party: signatures.issuer, fields: ISSUER_SIGNATURE_FIELDS, date: formatSignatureDate(quotation.issueDate) },
+      ];
+      pdf.setFontSize(8);
       pdf.setFont("helvetica", "bold");
-      pdf.setTextColor(20, 125, 130);
-      pdf.text(titles[index], x + 4, y + 5);
-      let rowY = y + titleHeight + 4;
-      column.forEach(({ label, lines }, row) => {
-        pdf.setFont("helvetica", "normal");
-        pdf.setTextColor(90);
-        pdf.text(label, x + 4, rowY);
-        pdf.setTextColor(20);
-        pdf.text(lines, x + 32, rowY);
-        const underline = rowY + rowHeights[row] - 4.4;
-        pdf.line(x + 32, underline, x + boxWidth - 4, underline);
-        rowY += rowHeights[row];
+      const titles = parties.map(({ title }) => pdf.splitTextToSize(title.toUpperCase(), boxWidth - 8) as string[]);
+      pdf.setFont("helvetica", "normal");
+      const columns = parties.map(({ party, fields, date }) => [...fields.map(([key, label]) => [label, party[key]]), ["Date", date]]
+        .map(([label, value]) => ({ label, lines: pdf.splitTextToSize(value, valueWidth) as string[] })));
+      const titleHeight = Math.max(...titles.map((lines) => lines.length)) * 4 + 4;
+      const rowHeights = columns[0].map((_, row) => Math.max(1, ...columns.map((column) => column[row].lines.length)) * 3.6 + 2.4);
+      const boxHeight = titleHeight + rowHeights.reduce((sum, height) => sum + height, 0) + stampHeight + 6;
+      const instructionLines = pdf.splitTextToSize(`For the client: ${SIGNATURE_INSTRUCTION}`, pageWidth - margin * 2) as string[];
+      y += 4;
+      ensureSpace(boxHeight + 5 + instructionLines.length * 4);
+
+      columns.forEach((column, index) => {
+        const x = margin + index * (boxWidth + gap);
+        pdf.setDrawColor(185, 185, 185);
+        pdf.setLineWidth(0.2);
+        pdf.roundedRect(x, y, boxWidth, boxHeight, 1.5, 1.5, "S");
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(20, 125, 130);
+        pdf.text(titles[index], x + 4, y + 5);
+        let rowY = y + titleHeight + 4;
+        column.forEach(({ label, lines }, row) => {
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(90);
+          pdf.text(label, x + 4, rowY);
+          pdf.setTextColor(20);
+          pdf.text(lines, x + 32, rowY);
+          const underline = rowY + rowHeights[row] - 4.4;
+          pdf.line(x + 32, underline, x + boxWidth - 4, underline);
+          rowY += rowHeights[row];
+        });
+        pdf.setLineDashPattern([1, 1], 0);
+        pdf.roundedRect(x + 4, rowY - 1, boxWidth - 8, stampHeight, 1.5, 1.5, "S");
+        pdf.setLineDashPattern([], 0);
+        pdf.setTextColor(150);
+        pdf.text("Signature and company stamp", x + 7, rowY + 3.5);
       });
-      pdf.setLineDashPattern([1, 1], 0);
-      pdf.roundedRect(x + 4, rowY - 1, boxWidth - 8, stampHeight, 1.5, 1.5, "S");
-      pdf.setLineDashPattern([], 0);
-      pdf.setTextColor(150);
-      pdf.text("Signature and company stamp", x + 7, rowY + 3.5);
-    });
-    y += boxHeight + 5;
-    pdf.setTextColor(30);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(instructionLines, margin, y);
-    y += instructionLines.length * 4;
+      y += boxHeight + 5;
+      pdf.setTextColor(30);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(instructionLines, margin, y);
+      y += instructionLines.length * 4;
+    }
 
     y += 4;
     drawCompanyPaymentBlock(

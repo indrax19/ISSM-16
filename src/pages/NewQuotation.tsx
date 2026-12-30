@@ -148,6 +148,7 @@ export default function NewQuotation() {
   const [terms, setTerms] = useState(DEFAULT_QUOTATION_TERMS);
   const [signatures, setSignatures] = useState(DEFAULT_QUOTATION_SIGNATURES);
   const [paymentDetails, setPaymentDetails] = useState<CompanyPaymentDetails>(DEFAULT_COMPANY_PAYMENT_DETAILS);
+  const [showSignaturesInPdf, setShowSignaturesInPdf] = useState(true);
   const [showCompanyDetailsInPdf, setShowCompanyDetailsInPdf] = useState(true);
   const [showPaymentDetailsInPdf, setShowPaymentDetailsInPdf] = useState(true);
   const bankAccounts = profiles.find((profile) => profile.id === companyProfileId)?.bankAccounts ?? [];
@@ -206,6 +207,7 @@ export default function NewQuotation() {
       setTerms(quotation.terms ?? DEFAULT_QUOTATION_TERMS);
       setSignatures(quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES);
       setPaymentDetails({ ...DEFAULT_COMPANY_PAYMENT_DETAILS, ...quotation.paymentDetails });
+      setShowSignaturesInPdf(quotation.showSignaturesInPdf ?? true);
       setShowCompanyDetailsInPdf(quotation.showCompanyDetailsInPdf ?? true);
       setShowPaymentDetailsInPdf(quotation.showPaymentDetailsInPdf ?? true);
       setCompanyProfileId(quotation.companyProfileId || "");
@@ -266,6 +268,7 @@ export default function NewQuotation() {
         terms,
         signatures,
         paymentDetails,
+        showSignaturesInPdf,
         showCompanyDetailsInPdf,
         showPaymentDetailsInPdf,
         companyProfileId: companyProfileId || undefined,
@@ -489,7 +492,7 @@ export default function NewQuotation() {
           </div>
         </CardContent>
       </Card>
-      <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} />
+      <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} showInPdf={showSignaturesInPdf} onShowInPdfChange={setShowSignaturesInPdf} />
       <Card>
         <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
         <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
