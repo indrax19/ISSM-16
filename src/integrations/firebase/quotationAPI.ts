@@ -28,6 +28,23 @@ export type QuotationStatus = "Draft" | "Send" | "Pending" | "Approved" | "Rejec
 
 export const QUOTATION_STATUSES: QuotationStatus[] = ["Draft", "Send", "Pending", "Approved", "Reject", "Expired", "Cancelled", "Process", "Revised", "PO"];
 
+export interface QuotationSignatureParty {
+  companyName: string;
+  authorizedPerson: string;
+  designation: string;
+  ntn: string;
+  strn: string;
+  email: string;
+  contact: string;
+}
+
+export interface QuotationSignatures {
+  clientTitle: string;
+  client: QuotationSignatureParty;
+  issuerTitle: string;
+  issuer: QuotationSignatureParty;
+}
+
 export interface Quotation {
   id?: string;
   quotationNo: string;
@@ -41,6 +58,7 @@ export interface Quotation {
   items: QuotationItem[];
   note: string;
   terms: string;
+  signatures?: QuotationSignatures;
   companyProfileId?: string;
   companyProfileName?: string;
   sectorProjectId?: string;

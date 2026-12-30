@@ -1,3 +1,5 @@
+import type { QuotationSignatureParty, QuotationSignatures } from "@/integrations/firebase/quotationAPI";
+
 export const DEFAULT_QUOTATION_NOTE = "All other material that is not included in the above quote will be provided by the client i.e., conduit, duct, piping, splicing, etc. Fiber, industrial grade, etc., and other additional and required equipment will be charged separately.";
 
 export const DEFAULT_QUOTATION_TERMS = `Taxes & Duties:
@@ -24,3 +26,34 @@ Warranty & Support:
 - All other material not included in this quote is provided by the client, as set out in the note above.
 - Core network connectivity from the IT Room to the camera location is to be provided by the client.
 - IT Room space for the NVR and network equipment is customer-provided.`;
+
+const EMPTY_PARTY: QuotationSignatureParty = { companyName: "", authorizedPerson: "", designation: "", ntn: "", strn: "", email: "", contact: "" };
+
+export const DEFAULT_QUOTATION_SIGNATURES: QuotationSignatures = {
+  clientTitle: "FOR THE CLIENT",
+  client: EMPTY_PARTY,
+  issuerTitle: "FOR ISSM LABELLING SOLUTIONS (PVT) LTD",
+  issuer: {
+    ...EMPTY_PARTY,
+    companyName: "ISSM Labelling Solutions (Pvt) Ltd",
+    authorizedPerson: "Salman Amin",
+    designation: "Head of Strategy, Growth and Partnerships",
+    email: "salman@issm.ai",
+    contact: "+92-313-4027777",
+  },
+};
+
+export const CLIENT_SIGNATURE_FIELDS: [keyof QuotationSignatureParty, string][] = [
+  ["companyName", "Company name"], ["authorizedPerson", "Authorized person"], ["designation", "Designation"], ["ntn", "NTN"], ["strn", "STRN"],
+];
+
+export const ISSUER_SIGNATURE_FIELDS: [keyof QuotationSignatureParty, string][] = [
+  ["companyName", "Company name"], ["authorizedPerson", "Authorized person"], ["designation", "Designation"], ["email", "Email"], ["contact", "Contact"],
+];
+
+export const SIGNATURE_INSTRUCTION = "please complete the fields in the client block above, on screen or by hand, then sign, stamp and return this page to ISSM with the purchase order.";
+
+export function formatSignatureDate(value: string): string {
+  const date = new Date(`${value}T00:00:00`);
+  return !value || Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}

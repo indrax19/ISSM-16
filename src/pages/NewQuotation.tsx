@@ -12,7 +12,8 @@ import { quotationAPI, Quotation, QuotationItem } from "@/integrations/firebase/
 import { CompanyProfile, companyProfileAPI } from "@/integrations/firebase/firestore";
 import { parentProjectsAPI, ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { downloadQuotationPDF } from "@/lib/quotationPdfGenerator";
-import { DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_TERMS } from "@/lib/quotationDefaults";
+import { DEFAULT_QUOTATION_NOTE, DEFAULT_QUOTATION_SIGNATURES, DEFAULT_QUOTATION_TERMS } from "@/lib/quotationDefaults";
+import { QuotationSignatureSection } from "@/components/QuotationSignatureSection";
 
 function termsTextToHtml(text: string) {
   // Keep existing saved plain-text terms readable when opening an older quotation.
@@ -142,6 +143,7 @@ export default function NewQuotation() {
   const [items, setItems] = useState<QuotationItem[]>([emptyQuotationItem()]);
   const [note, setNote] = useState(DEFAULT_QUOTATION_NOTE);
   const [terms, setTerms] = useState(DEFAULT_QUOTATION_TERMS);
+  const [signatures, setSignatures] = useState(DEFAULT_QUOTATION_SIGNATURES);
   const itemGroups = useMemo(() => (["Hardware", "Software"] as const).map((itemType) => ({
     itemType,
     entries: items.flatMap((item, index) => (item.itemType || "Hardware") === itemType ? [{ item, index }] : []),
@@ -194,6 +196,7 @@ export default function NewQuotation() {
       setItems(quotation.items?.length ? quotation.items.map((item) => ({ ...item, itemType: item.itemType || "Hardware", taxPercent: item.taxPercent ?? 0 })) : [emptyQuotationItem()]);
       setNote(quotation.note ?? DEFAULT_QUOTATION_NOTE);
       setTerms(quotation.terms ?? DEFAULT_QUOTATION_TERMS);
+      setSignatures(quotation.signatures ?? DEFAULT_QUOTATION_SIGNATURES);
       setCompanyProfileId(quotation.companyProfileId || "");
       setSectorProjectId(quotation.sectorProjectId || "");
     }).catch(() => toast.error("Failed to load quotation")).finally(() => setLoading(false));
@@ -250,6 +253,7 @@ export default function NewQuotation() {
         items: displayItems.map(({ item }) => ({ ...item, itemType: item.itemType || "Hardware" })),
         note,
         terms,
+        signatures,
         companyProfileId: companyProfileId || undefined,
         companyProfileName: profile?.company_name,
         sectorProjectId: sectorProjectId || undefined,
@@ -440,6 +444,7 @@ export default function NewQuotation() {
 
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Note</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><Textarea className="w-full resize-y" value={note} onChange={(event) => setNote(event.target.value)} rows={4} /></CardContent></Card>
       <Card><CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">General Terms &amp; Conditions</CardTitle></CardHeader><CardContent className="p-4 pt-0 sm:p-6 sm:pt-0"><TermsRichEditor value={terms} onChange={setTerms} /></CardContent></Card>
+      <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} />
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={() => navigate("/quotations")}>Cancel</Button>
