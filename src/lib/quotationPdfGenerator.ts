@@ -429,7 +429,7 @@ export async function generateQuotationPDF(quotation: Quotation, documentType: "
       body: summaryRows,
       theme: "grid",
       styles: { font: "helvetica", fontSize: 8, cellPadding: 2, textColor: [30, 30, 30], lineColor: [185, 185, 185], lineWidth: 0.15 },
-      headStyles: { fillColor: [245, 245, 245], textColor: [25, 25, 25], fontStyle: "bold" },
+      headStyles: { fillColor: [245, 245, 245], textColor: [25, 25, 25], fontStyle: "bold", halign: "center" },
       columnStyles: { 0: { cellWidth: "auto", fontStyle: "bold" }, 1: { cellWidth: 45, halign: "right", fontStyle: "bold" } },
       didParseCell: (data) => {
         if (data.section === "body" && data.row.index === summaryRows.length - 1) {
