@@ -12,19 +12,7 @@ import { CompanyPaymentDetails, invoiceAPI, Invoice, InvoiceItem } from "@/integ
 import { CompanyProfile, companyProfileAPI } from "@/integrations/firebase/firestore";
 import { parentProjectsAPI, ParentProject } from "@/integrations/firebase/parentProjectsAPI";
 import { downloadInvoicePDF } from "@/lib/invoicePdfGenerator";
-import { DEFAULT_COMPANY_PAYMENT_DETAILS, DEFAULT_INVOICE_TERMS } from "@/lib/invoiceDefaults";
-
-const COMPANY_PAYMENT_FIELDS: { key: keyof CompanyPaymentDetails; label: string }[] = [
-  { key: "companyName", label: "Company Name" },
-  { key: "address", label: "Address" },
-  { key: "ntn", label: "NTN #" },
-  { key: "website", label: "Website" },
-  { key: "bankName", label: "Bank" },
-  { key: "accountTitle", label: "Account Title" },
-  { key: "accountNo", label: "Account No." },
-  { key: "iban", label: "IBAN" },
-  { key: "branch", label: "Branch" },
-];
+import { COMPANY_PAYMENT_FIELDS, DEFAULT_COMPANY_PAYMENT_DETAILS, DEFAULT_INVOICE_TERMS } from "@/lib/invoiceDefaults";
 
 const paymentDetailsFromProfile = (profile: CompanyProfile): CompanyPaymentDetails => {
   const account = profile.bankAccounts?.[0];

@@ -14,6 +14,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "./config";
+import type { CompanyPaymentDetails } from "./invoiceAPI";
 import { removeUndefined } from "./utils";
 
 export interface QuotationItem {
@@ -59,6 +60,7 @@ export interface Quotation {
   note: string;
   terms: string;
   signatures?: QuotationSignatures;
+  paymentDetails?: CompanyPaymentDetails;
   companyProfileId?: string;
   companyProfileName?: string;
   sectorProjectId?: string;

@@ -1,5 +1,17 @@
 import type { CompanyPaymentDetails } from "@/integrations/firebase/invoiceAPI";
 
+export const COMPANY_PAYMENT_FIELDS: { key: keyof CompanyPaymentDetails; label: string }[] = [
+  { key: "companyName", label: "Company Name" },
+  { key: "address", label: "Address" },
+  { key: "ntn", label: "NTN #" },
+  { key: "website", label: "Website" },
+  { key: "bankName", label: "Bank" },
+  { key: "accountTitle", label: "Account Title" },
+  { key: "accountNo", label: "Account No." },
+  { key: "iban", label: "IBAN" },
+  { key: "branch", label: "Branch" },
+];
+
 export const DEFAULT_COMPANY_PAYMENT_DETAILS: CompanyPaymentDetails = {
   companyName: "ISSM Labelling Solutions Pvt. Ltd.",
   address: "First Floor, Daftarkhwan North, Plot No. 94, Street 7, Sector I10/3, Islamabad.",
