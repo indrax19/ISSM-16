@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { projectTrackingAPI, type ProjectTracking } from "@/integrations/firebase/projectTrackingAPI";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeProject, useRealtimeSites } from "@/hooks/useProjectTracking";
@@ -132,6 +132,8 @@ export default function ProjectDetail() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterCity, setFilterCity] = useState("");
   const [filterSupplier, setFilterSupplier] = useState("");
+  const [pageSizeOption, setPageSizeOption] = useState("20");
+  const [currentPage, setCurrentPage] = useState(1);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
   const [siteForDownload, setSiteForDownload] = useState<any>(null);
@@ -152,7 +154,12 @@ export default function ProjectDetail() {
   };
 
   const [certificateFormData, setCertificateFormData] = useState(getDefaultFormData());
-  const [companyProfiles, setCompanyProfiles] = useState<any[]>([]);
+  const { data: companyProfiles = [] } = useQuery({
+    queryKey: ["company-profiles"],
+    queryFn: () => companyProfileAPI.getAll(),
+    enabled: showCertificateDialog,
+    staleTime: 30 * 60 * 1000,
+  });
   const [selectedCompanyProfile, setSelectedCompanyProfile] = useState<string>("");
   const [isDownloadingCert, setIsDownloadingCert] = useState(false);
   const [isSavingCert, setIsSavingCert] = useState(false);
@@ -178,21 +185,11 @@ export default function ProjectDetail() {
     }
   }, [certificateFormData, selectedSiteForCert?.id, showCertificateDialog]);
 
-  // Load company profiles
   useEffect(() => {
-    const loadProfiles = async () => {
-      try {
-        const profiles = await companyProfileAPI.getAll();
-        setCompanyProfiles(profiles);
-        if (profiles.length > 0) {
-          setSelectedCompanyProfile(profiles[0].id || "");
-        }
-      } catch (error) {
-        console.log("Failed to load company profiles");
-      }
-    };
-    loadProfiles();
-  }, []);
+    if (!selectedCompanyProfile && companyProfiles.length > 0) {
+      setSelectedCompanyProfile(companyProfiles[0].id || "");
+    }
+  }, [companyProfiles, selectedCompanyProfile]);
 
   // Real-time subscriptions
   const {
@@ -289,6 +286,12 @@ export default function ProjectDetail() {
         }),
     [sites, searchTerm, filterStatus, filterCity, filterSupplier]
   );
+
+  const perPage = pageSizeOption === "all" ? Math.max(filteredSites.length, 1) : Number(pageSizeOption);
+  const totalPages = Math.max(1, Math.ceil(filteredSites.length / perPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStart = (safePage - 1) * perPage;
+  const pagedSites = filteredSites.slice(pageStart, pageStart + perPage);
 
   // Get unique values for filters (memoized to avoid recalculation)
   const { uniqueCities, uniqueStatuses, uniqueSuppliers } = useMemo(
@@ -733,8 +736,8 @@ export default function ProjectDetail() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSites.length > 0 ? (
-                  filteredSites.map((site, index) => {
+                {pagedSites.length > 0 ? (
+                  pagedSites.map((site, index) => {
                     const updateStatus = getUpdateStatus(site, viewedSiteIds, appUser?.id);
                     const isRecent = isRecentlyModified(site, viewedSiteIds, appUser?.id);
                     const poPercent = (site.poCategories?.length ?? 0) * PO_PERCENT_PER_CATEGORY;
@@ -744,7 +747,7 @@ export default function ProjectDetail() {
                         key={site.id}
                         className={`border-b border-gray-200 hover:bg-blue-50 transition-colors ${isRecent ? "bg-blue-50" : ""}`}
                       >
-                        <TableCell className="font-medium text-center text-gray-600 py-4">{filteredSites.length - index}</TableCell>
+                        <TableCell className="font-medium text-center text-gray-600 py-4">{filteredSites.length - pageStart - index}</TableCell>
                         <TableCell className="font-semibold text-gray-900 py-4 whitespace-normal break-words">
                           <div className="flex min-w-0 items-start gap-2">
                             {site.millName || "—"}
@@ -897,8 +900,8 @@ export default function ProjectDetail() {
 
           {/* Mobile Card View */}
           <div className="md:hidden space-y-3">
-            {filteredSites.length > 0 ? (
-              filteredSites.map((site) => {
+            {pagedSites.length > 0 ? (
+              pagedSites.map((site) => {
                 const updateStatus = getUpdateStatus(site, viewedSiteIds, appUser?.id);
                 const isRecent = isRecentlyModified(site, viewedSiteIds, appUser?.id);
 
@@ -1065,6 +1068,57 @@ export default function ProjectDetail() {
               </Card>
             )}
           </div>
+
+          {filteredSites.length > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-gray-600">
+              <div className="flex items-center gap-2">
+                <Label className="font-medium text-gray-900">Show</Label>
+                <Select
+                  value={pageSizeOption}
+                  onValueChange={(val) => {
+                    setPageSizeOption(val);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="w-24 border border-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="75">75</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span>
+                  {pageStart + 1}–{Math.min(pageStart + perPage, filteredSites.length)} of {filteredSites.length}
+                </span>
+              </div>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage === 1}
+                    onClick={() => setCurrentPage(safePage - 1)}
+                    className="border-gray-300"
+                  >
+                    Previous
+                  </Button>
+                  <span>Page {safePage} of {totalPages}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={safePage === totalPages}
+                    onClick={() => setCurrentPage(safePage + 1)}
+                    className="border-gray-300"
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <Card className="border border-gray-200 shadow-sm">
