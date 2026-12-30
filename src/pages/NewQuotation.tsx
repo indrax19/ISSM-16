@@ -454,9 +454,9 @@ export default function NewQuotation() {
       <QuotationSignatureSection value={signatures} issueDate={issueDate} onChange={setSignatures} />
       <Card>
         <CardHeader className="p-4 sm:p-6"><CardTitle className="text-xl">Company and Payment Details</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-2 sm:p-6 sm:pt-0">
+        <CardContent className="grid gap-4 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
           {bankAccounts.length > 0 && (
-            <div className="space-y-2 sm:col-span-2">
+            <div className="space-y-2 sm:col-span-3">
               <Label htmlFor="quotation-bank-account-select">Bank Account</Label>
               <select
                 id="quotation-bank-account-select"
@@ -476,7 +476,7 @@ export default function NewQuotation() {
             </div>
           )}
           {COMPANY_PAYMENT_FIELDS.map(({ key, label }) => (
-            <div key={key} className={key === "address" || key === "branch" ? "space-y-2 sm:col-span-2" : "space-y-2"}>
+            <div key={key} className="space-y-2">
               <Label htmlFor={`quotation-company-${key}`}>{label}</Label>
               <Input
                 id={`quotation-company-${key}`}
