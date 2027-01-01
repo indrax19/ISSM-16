@@ -14,6 +14,7 @@ import {
   startAfter,
   getCountFromServer,
   runTransaction,
+  writeBatch,
 } from "firebase/firestore";
 import { removeUndefined, handleFirestoreError } from "./utils";
 
@@ -515,6 +516,51 @@ export const inventoryItemsAPI = {
         error.code === "permission-denied"
           ? "Permission denied. Check your Firestore rules."
           : error.message || "Failed to create item"
+      );
+    }
+  },
+
+  async createManyWithAdditionTransactions(
+    items: Partial<InventoryItem>[],
+    createdBy: string
+  ): Promise<void> {
+    const BATCH_ITEM_LIMIT = 250;
+    try {
+      const existingSerials = new Set(
+        (await this.getAll()).map((item) => item.serial_number).filter(Boolean)
+      );
+      for (const item of items) {
+        if (!item.serial_number) continue;
+        if (existingSerials.has(item.serial_number)) {
+          throw new Error(`Serial number "${item.serial_number}" already exists in the database`);
+        }
+        existingSerials.add(item.serial_number);
+      }
+
+      const createdAt = new Date().toISOString();
+      for (let start = 0; start < items.length; start += BATCH_ITEM_LIMIT) {
+        const batch = writeBatch(db);
+        for (const item of items.slice(start, start + BATCH_ITEM_LIMIT)) {
+          const itemRef = doc(collection(db, "inventory_items"));
+          batch.set(itemRef, removeUndefined({ ...item, created_at: createdAt }));
+          const transactionRef = doc(collection(db, "inventory_transactions"));
+          batch.set(
+            transactionRef,
+            removeUndefined({
+              item_id: itemRef.id,
+              type: "addition",
+              created_by: createdBy,
+              created_at: createdAt,
+            })
+          );
+        }
+        await batch.commit();
+      }
+    } catch (error: any) {
+      throw new Error(
+        error.code === "permission-denied"
+          ? "Permission denied. Check your Firestore rules."
+          : error.message || "Failed to create items"
       );
     }
   },

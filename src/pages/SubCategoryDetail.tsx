@@ -209,9 +209,8 @@ export default function SubCategoryDetail() {
         const sns = serialNumbers.filter((s) => s.trim());
         if (sns.length === 0) throw new Error("At least one serial number required");
 
-        // Create one item per serial number
-        for (const sn of sns) {
-          const itemId = await inventoryItemsAPI.create({
+        await inventoryItemsAPI.createManyWithAdditionTransactions(
+          sns.map((sn) => ({
             serial_number: sn,
             category_id: subCategory!.category_id,
             subcategory_id: id!,
@@ -220,13 +219,9 @@ export default function SubCategoryDetail() {
             store_name: storeName.trim(),
             supplier_name: supplierName.trim() || undefined,
             purchase_date: purchaseDate || undefined,
-          });
-          await inventoryTransactionsAPI.create({
-            item_id: itemId as string,
-            type: "addition",
-            created_by: appUser?.fullName || appUser?.email || "Unknown User",
-          });
-        }
+          })),
+          appUser?.fullName || appUser?.email || "Unknown User"
+        );
       } else {
         const qty = Number(bulkQuantity);
         if (!qty || qty < 1) throw new Error("Enter a valid quantity");
@@ -252,9 +247,8 @@ export default function SubCategoryDetail() {
           existingSerialNumbers.add(serialNumber);
         }
 
-        for (let i = 0; i < qty; i++) {
-          const serialNumber = sequentialSerialNumbers[i];
-          const itemId = await inventoryItemsAPI.create({
+        await inventoryItemsAPI.createManyWithAdditionTransactions(
+          sequentialSerialNumbers.map((serialNumber, i) => ({
             serial_number: serialNumber,
             name: `${subCategory?.name || "Item"} #${i + 1}`,
             category_id: subCategory!.category_id,
@@ -264,13 +258,9 @@ export default function SubCategoryDetail() {
             store_name: storeName.trim(),
             supplier_name: supplierName.trim() || undefined,
             purchase_date: purchaseDate || undefined,
-          });
-          await inventoryTransactionsAPI.create({
-            item_id: itemId as string,
-            type: "addition",
-            created_by: appUser?.fullName || appUser?.email || "Unknown User",
-          });
-        }
+          })),
+          appUser?.fullName || appUser?.email || "Unknown User"
+        );
       }
     },
     onSuccess: () => {
