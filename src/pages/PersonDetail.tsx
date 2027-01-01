@@ -745,6 +745,7 @@ export default function PersonDetail() {
                       <TableHead className="w-12">Sr.</TableHead>
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
+                      <TableHead>Sector</TableHead>
                       <TableHead>Helper Name</TableHead>
                       <TableHead className="w-[2in] min-w-[2in] max-w-[2in]">POC Name / Contact</TableHead>
                       <TableHead className="text-center">Status</TableHead>
@@ -757,7 +758,7 @@ export default function PersonDetail() {
                   <TableBody>
                     {filteredSites.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell colSpan={11} className="py-8 text-center text-sm text-muted-foreground">
                           No sites match "{siteFilter}"
                         </TableCell>
                       </TableRow>
@@ -767,6 +768,7 @@ export default function PersonDetail() {
                         <TableCell className="text-muted-foreground">{filteredSites.length - (sitePageStart + index)}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{site.sector || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.helper_name || "—"}</TableCell>
                         <TableCell className="w-[2in] min-w-[2in] max-w-[2in] whitespace-normal break-words">
                           <div className="font-medium">{site.poc_name || "—"}</div>
