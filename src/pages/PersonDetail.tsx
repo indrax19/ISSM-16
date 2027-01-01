@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Package, Pencil, Trash2, Send, MessageSquarePlus, Undo2, Clock } from "lucide-react";
+import { ArrowLeft, Plus, Package, Pencil, Trash2, Send, MessageSquarePlus, Undo2, Clock, Download } from "lucide-react";
+import * as XLSX from "xlsx";
 import { format } from "date-fns";
 import { z } from "zod";
 
@@ -520,6 +521,61 @@ export default function PersonDetail() {
     setIssueOpen(true);
   };
 
+  const exportToExcel = (sheetName: string, fileName: string, headers: string[], rows: (string | number)[][]) => {
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    XLSX.writeFile(workbook, `${fileName}-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+  };
+
+  const exportInventoryExcel = () => {
+    exportToExcel(
+      "Inventory Items",
+      `${person?.name || "person"}-inventory-items`,
+      ["Item Name", "Quantity", "Serial No.", "Notes", "Added"],
+      filtered.map((item) => [item.item_name, item.quantity, item.serial_no || "", item.notes || "", format(new Date(item.created_at), "yyyy-MM-dd")]),
+    );
+  };
+
+  const exportIssuedExcel = () => {
+    exportToExcel(
+      "Issued Items",
+      `${person?.name || "person"}-issued-items`,
+      ["Item Name", "Quantity Issued", "Serial No.", "Recipient Name", "Description", "Issued On", "Status"],
+      issuedItems.map((transaction: any) => [
+        transaction.item_name,
+        transaction.quantity_issued,
+        transaction.serial_no || "",
+        transaction.recipient_name || "",
+        transaction.notes || "",
+        format(new Date(transaction.created_at), "yyyy-MM-dd h:mm a"),
+        transaction.reverted_at ? "Returned to inventory" : "Issued",
+      ]),
+    );
+  };
+
+  const exportSitesExcel = () => {
+    exportToExcel(
+      "Assign Sites",
+      `${person?.name || "person"}-assigned-sites`,
+      ["Sr.", "Site Name", "Location", "Sector", "Helper Name", "POC Name", "POC Designation", "POC Contact", "Status", "Scheduled Date", "Completed Date", "Remarks"],
+      filteredSites.map((site, index) => [
+        filteredSites.length - index,
+        site.site_name || "",
+        site.location || "",
+        site.sector || "",
+        site.helper_name || "",
+        site.poc_name || "",
+        site.poc_designation || "",
+        site.poc_contact || "",
+        site.status || "",
+        site.scheduled_date || "",
+        site.completed_date || "",
+        site.remarks?.length || 0,
+      ]),
+    );
+  };
+
   const openEditSite = (site: any) => {
     setEditSiteId(site.id);
     setSiteName(site.site_name);
@@ -582,9 +638,14 @@ export default function PersonDetail() {
               onChange={(e) => setFilter(e.target.value)}
               className="w-full sm:max-w-sm"
             />
-            <Button onClick={() => setAddOpen(true)} className="w-full gap-2 sm:w-auto">
-              <Plus className="h-4 w-4" /> Add Item
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button variant="outline" onClick={exportInventoryExcel} disabled={filtered.length === 0} className="w-full gap-2 sm:w-auto">
+                <Download className="h-4 w-4" /> Excel
+              </Button>
+              <Button onClick={() => setAddOpen(true)} className="w-full gap-2 sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Item
+              </Button>
+            </div>
           </div>
 
           <Card>
@@ -664,6 +725,11 @@ export default function PersonDetail() {
         </TabsContent>
 
         <TabsContent value="issued" className="space-y-4">
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={exportIssuedExcel} disabled={issuedItems.length === 0} className="w-full gap-2 sm:w-auto">
+              <Download className="h-4 w-4" /> Excel
+            </Button>
+          </div>
           <Card>
             <CardContent className="p-0">
               {issuedItems && issuedItems.length > 0 ? (
@@ -748,9 +814,14 @@ export default function PersonDetail() {
                 ))}
               </SelectContent>
             </Select>
-            <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
-              <Plus className="h-4 w-4" /> Add Site
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button variant="outline" onClick={exportSitesExcel} disabled={filteredSites.length === 0} className="w-full gap-2 sm:w-auto">
+                <Download className="h-4 w-4" /> Excel
+              </Button>
+              <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Site
+              </Button>
+            </div>
           </div>
 
           <Card>
