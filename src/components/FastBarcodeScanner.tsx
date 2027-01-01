@@ -212,7 +212,7 @@ export function FastBarcodeScanner({
           </div>
 
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {scannedItems.map((item, index) => (
+            {scannedItems.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => (
               <div
                 key={`${item.serialNumber}-${item.timestamp}`}
                 className={`flex items-start gap-3 p-3 rounded-lg border transition-all ${
