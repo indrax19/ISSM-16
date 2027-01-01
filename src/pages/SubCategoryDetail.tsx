@@ -62,6 +62,8 @@ export default function SubCategoryDetail() {
   const [notes, setNotes] = useState("");
   const [filter, setFilter] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
+  const [pageSize, setPageSize] = useState<number | "all">(25);
+  const [page, setPage] = useState(1);
 
   // Revert states
   const [revertOpen, setRevertOpen] = useState(false);
@@ -226,26 +228,14 @@ export default function SubCategoryDetail() {
         const qty = Number(bulkQuantity);
         if (!qty || qty < 1) throw new Error("Enter a valid quantity");
 
-        const existingItems = await inventoryItemsAPI.getAll();
-        const highestSerial = existingItems.reduce((highest, item) => {
-          const serialNumber = item.serial_number || "";
-          if (!/^\d{7}$/.test(serialNumber)) return highest;
-          return Math.max(highest, Number(serialNumber));
-        }, 0);
-        let nextSerialNumber = highestSerial + 1;
+        const highestSerial = await inventoryItemsAPI.getHighestSevenDigitSerialNumber();
         const maxSerialNumber = 10 ** BULK_SERIAL_LENGTH - 1;
-        const existingSerialNumbers = new Set(existingItems.map((item) => item.serial_number));
-        const sequentialSerialNumbers: string[] = [];
-        while (sequentialSerialNumbers.length < qty) {
-          if (nextSerialNumber > maxSerialNumber) {
-            throw new Error("There are not enough seven-digit serial numbers remaining");
-          }
-          const serialNumber = String(nextSerialNumber).padStart(BULK_SERIAL_LENGTH, "0");
-          nextSerialNumber += 1;
-          if (existingSerialNumbers.has(serialNumber)) continue;
-          sequentialSerialNumbers.push(serialNumber);
-          existingSerialNumbers.add(serialNumber);
+        if (highestSerial + qty > maxSerialNumber) {
+          throw new Error("There are not enough seven-digit serial numbers remaining");
         }
+        const sequentialSerialNumbers = Array.from({ length: qty }, (_, i) =>
+          String(highestSerial + 1 + i).padStart(BULK_SERIAL_LENGTH, "0")
+        );
 
         await inventoryItemsAPI.createManyWithAdditionTransactions(
           sequentialSerialNumbers.map((serialNumber, i) => ({
@@ -380,6 +370,13 @@ export default function SubCategoryDetail() {
       })
       .sort((a, b) => (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0));
   }, [items, filter, supplierFilter]);
+
+  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedItems = useMemo(
+    () => (pageSize === "all" ? filtered : filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)),
+    [filtered, pageSize, currentPage]
+  );
 
   // Calculate statistics
   const totalItems = items.length;
@@ -529,17 +526,17 @@ export default function SubCategoryDetail() {
         <Input
           placeholder="Search by serial number or name..."
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setPage(1); }}
           className="max-w-sm"
         />
         {filter && (
-          <Button variant="ghost" size="sm" onClick={() => setFilter("")}>
+          <Button variant="ghost" size="sm" onClick={() => { setFilter(""); setPage(1); }}>
             <X className="h-4 w-4" /> Clear
           </Button>
         )}
 
         {uniqueSuppliers.length > 0 && (
-          <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+          <Select value={supplierFilter} onValueChange={(value) => { setSupplierFilter(value); setPage(1); }}>
             <SelectTrigger className="w-40">
               <SelectValue placeholder="All Suppliers" />
             </SelectTrigger>
@@ -560,6 +557,7 @@ export default function SubCategoryDetail() {
           {isLoading ? (
             <div className="p-8 text-center text-muted-foreground">Loading...</div>
           ) : filtered && filtered.length > 0 ? (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -573,7 +571,7 @@ export default function SubCategoryDetail() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((item) => (
+                {pagedItems.map((item) => (
                   <TableRow
                     key={item.id}
                     ref={highlightSerial && item.serial_number === highlightSerial ? scrollToHighlightedRow : undefined}
@@ -648,6 +646,35 @@ export default function SubCategoryDetail() {
                 ))}
               </TableBody>
             </Table>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-sm">
+              <div className="flex items-center gap-1">
+                <span className="mr-2 text-muted-foreground">Show</span>
+                {([25, 50, "all"] as const).map((size) => (
+                  <Button
+                    key={size}
+                    variant={pageSize === size ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => { setPageSize(size); setPage(1); }}
+                  >
+                    {size === "all" ? "All" : size}
+                  </Button>
+                ))}
+              </div>
+              {pageSize !== "all" && (
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">
+                    Page {currentPage} of {totalPages} ({filtered.length} items)
+                  </span>
+                  <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                    Previous
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="rounded-full bg-muted p-4 mb-4">

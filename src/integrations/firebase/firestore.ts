@@ -520,21 +520,57 @@ export const inventoryItemsAPI = {
     }
   },
 
+  async getExistingSerialNumbers(serialNumbers: string[]): Promise<Set<string>> {
+    const IN_QUERY_LIMIT = 30;
+    const unique = [...new Set(serialNumbers)];
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += IN_QUERY_LIMIT) {
+      chunks.push(unique.slice(i, i + IN_QUERY_LIMIT));
+    }
+    const snapshots = await Promise.all(
+      chunks.map((chunk) =>
+        getDocs(query(collection(db, "inventory_items"), where("serial_number", "in", chunk)))
+      )
+    );
+    const existing = new Set<string>();
+    snapshots.forEach((snapshot) =>
+      snapshot.docs.forEach((d) => existing.add(d.data().serial_number))
+    );
+    return existing;
+  },
+
+  async getHighestSevenDigitSerialNumber(): Promise<number> {
+    const q = query(
+      collection(db, "inventory_items"),
+      where("serial_number", ">=", "0000000"),
+      where("serial_number", "<=", "9999999"),
+      orderBy("serial_number", "desc"),
+      limit(20)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs
+      .map((d) => d.data().serial_number as string)
+      .filter((serial) => /^\d{7}$/.test(serial))
+      .reduce((highest, serial) => Math.max(highest, Number(serial)), 0);
+  },
+
   async createManyWithAdditionTransactions(
     items: Partial<InventoryItem>[],
     createdBy: string
   ): Promise<void> {
     const BATCH_ITEM_LIMIT = 250;
     try {
-      const existingSerials = new Set(
-        (await this.getAll()).map((item) => item.serial_number).filter(Boolean)
-      );
-      for (const item of items) {
-        if (!item.serial_number) continue;
-        if (existingSerials.has(item.serial_number)) {
-          throw new Error(`Serial number "${item.serial_number}" already exists in the database`);
+      const serials = items.map((item) => item.serial_number).filter(Boolean) as string[];
+      const seen = new Set<string>();
+      for (const serial of serials) {
+        if (seen.has(serial)) {
+          throw new Error(`Serial number "${serial}" already exists in the database`);
         }
-        existingSerials.add(item.serial_number);
+        seen.add(serial);
+      }
+      const existing = await this.getExistingSerialNumbers(serials);
+      if (existing.size > 0) {
+        throw new Error(`Serial number "${[...existing][0]}" already exists in the database`);
       }
 
       const baseTime = Date.now();
