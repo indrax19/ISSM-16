@@ -537,12 +537,13 @@ export const inventoryItemsAPI = {
         existingSerials.add(item.serial_number);
       }
 
-      const createdAt = new Date().toISOString();
+      const baseTime = Date.now();
       for (let start = 0; start < items.length; start += BATCH_ITEM_LIMIT) {
         const batch = writeBatch(db);
-        for (const item of items.slice(start, start + BATCH_ITEM_LIMIT)) {
+        for (let offset = start; offset < Math.min(start + BATCH_ITEM_LIMIT, items.length); offset++) {
+          const createdAt = new Date(baseTime + offset).toISOString();
           const itemRef = doc(collection(db, "inventory_items"));
-          batch.set(itemRef, removeUndefined({ ...item, created_at: createdAt }));
+          batch.set(itemRef, removeUndefined({ ...items[offset], created_at: createdAt }));
           const transactionRef = doc(collection(db, "inventory_transactions"));
           batch.set(
             transactionRef,

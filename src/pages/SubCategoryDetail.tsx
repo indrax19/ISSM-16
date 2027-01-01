@@ -368,15 +368,17 @@ export default function SubCategoryDetail() {
   const filtered = useMemo(() => {
     const filterLower = filter.toLowerCase();
 
-    return items.filter((i) => {
-      const serialMatch = i.serial_number?.toLowerCase().includes(filterLower);
-      const nameMatch = i.name?.toLowerCase().includes(filterLower);
-      const searchMatches = serialMatch || nameMatch;
+    return items
+      .filter((i) => {
+        const serialMatch = i.serial_number?.toLowerCase().includes(filterLower);
+        const nameMatch = i.name?.toLowerCase().includes(filterLower);
+        const searchMatches = serialMatch || nameMatch;
 
-      const supplierMatches = supplierFilter === "all" || !supplierFilter || i.supplier_name === supplierFilter;
+        const supplierMatches = supplierFilter === "all" || !supplierFilter || i.supplier_name === supplierFilter;
 
-      return searchMatches && supplierMatches;
-    });
+        return searchMatches && supplierMatches;
+      })
+      .sort((a, b) => (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0));
   }, [items, filter, supplierFilter]);
 
   // Calculate statistics
