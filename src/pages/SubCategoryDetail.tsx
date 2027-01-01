@@ -229,7 +229,12 @@ export default function SubCategoryDetail() {
         const qty = Number(bulkQuantity);
         if (!qty || qty < 1) throw new Error("Enter a valid quantity");
 
-        const highestSerial = await inventoryItemsAPI.getHighestSevenDigitSerialNumber();
+        const existingItems = await inventoryItemsAPI.getAll();
+        const highestSerial = existingItems.reduce((highest, item) => {
+          const serialNumber = item.serial_number || "";
+          if (!/^\d{7}$/.test(serialNumber)) return highest;
+          return Math.max(highest, Number(serialNumber));
+        }, 0);
         const maxSerialNumber = 10 ** BULK_SERIAL_LENGTH - 1;
         if (highestSerial + qty > maxSerialNumber) {
           throw new Error("There are not enough seven-digit serial numbers remaining");

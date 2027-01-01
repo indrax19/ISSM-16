@@ -539,21 +539,6 @@ export const inventoryItemsAPI = {
     return existing;
   },
 
-  async getHighestSevenDigitSerialNumber(): Promise<number> {
-    const q = query(
-      collection(db, "inventory_items"),
-      where("serial_number", ">=", "0000000"),
-      where("serial_number", "<=", "9999999"),
-      orderBy("serial_number", "desc"),
-      limit(20)
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs
-      .map((d) => d.data().serial_number as string)
-      .filter((serial) => /^\d{7}$/.test(serial))
-      .reduce((highest, serial) => Math.max(highest, Number(serial)), 0);
-  },
-
   async createManyWithAdditionTransactions(
     items: Partial<InventoryItem>[],
     createdBy: string
