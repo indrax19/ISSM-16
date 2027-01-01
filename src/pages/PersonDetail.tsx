@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -1088,6 +1089,21 @@ export default function PersonDetail() {
           </DialogHeader>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
             <div className="space-y-2">
+              <Label htmlFor="add-site-sector">Sector *</Label>
+              <Select value={sector} onValueChange={setSector}>
+                <SelectTrigger id="add-site-sector" className="w-full">
+                  <SelectValue placeholder="Select sector..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {technicalProjects.map((project) => (
+                    <SelectItem key={project.id} value={project.name}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
                 id="add-site-name"
@@ -1148,29 +1164,19 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-site-sector">Sector *</Label>
-              <select
-                id="add-site-sector"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                required
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">Select sector...</option>
-                {technicalProjects.map((project) => <option key={project.id} value={project.name}>{project.name}</option>)}
-              </select>
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="add-site-status">Status *</Label>
-              <select
-                id="add-site-status"
-                value={siteStatus}
-                onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">Select status...</option>
-                {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-              </select>
+              <Select value={siteStatus} onValueChange={(value) => setSiteStatus(value as (typeof PERSON_SITE_STATUSES)[number])}>
+                <SelectTrigger id="add-site-status" className="w-full">
+                  <SelectValue placeholder="Select status..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {PERSON_SITE_STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
