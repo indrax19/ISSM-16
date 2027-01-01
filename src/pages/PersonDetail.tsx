@@ -557,11 +557,11 @@ export default function PersonDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="inventory" className="space-y-4">
+      <Tabs defaultValue="sites" className="space-y-4">
         <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsTrigger value="sites">Assign Sites</TabsTrigger>
           <TabsTrigger value="inventory">Inventory Items</TabsTrigger>
           <TabsTrigger value="issued">Issued Items</TabsTrigger>
-          <TabsTrigger value="sites">Assign Sites</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inventory" className="space-y-4">
