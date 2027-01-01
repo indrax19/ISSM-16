@@ -119,8 +119,10 @@ export default function PersonDetail() {
   const [issuedItems, setIssuedItems] = useState<any[]>([]);
   const [sites, setSites] = useState<any[]>([]);
   const [siteFilter, setSiteFilter] = useState("");
+  const [siteSectorFilter, setSiteSectorFilter] = useState("all");
   const filteredSites = sites.filter((site) =>
-    (site.site_name || "").toLowerCase().includes(siteFilter.trim().toLowerCase())
+    (site.site_name || "").toLowerCase().includes(siteFilter.trim().toLowerCase()) &&
+    (siteSectorFilter === "all" || site.sector === siteSectorFilter)
   );
   const [sitePageSize, setSitePageSize] = useState<"25" | "50" | "all">("25");
   const [sitePage, setSitePage] = useState(1);
@@ -733,6 +735,19 @@ export default function PersonDetail() {
               onChange={(e) => { setSiteFilter(e.target.value); setSitePage(1); }}
               className="w-full sm:max-w-sm"
             />
+            <Select value={siteSectorFilter} onValueChange={(value) => { setSiteSectorFilter(value); setSitePage(1); }}>
+              <SelectTrigger className="w-full sm:w-56" aria-label="Filter by sector">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-64">
+                <SelectItem value="all">All sectors</SelectItem>
+                {technicalProjects.map((project) => (
+                  <SelectItem key={project.id} value={project.name}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
               <Plus className="h-4 w-4" /> Add Site
             </Button>
