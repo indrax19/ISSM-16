@@ -62,6 +62,9 @@ export default function SubCategoryDetail() {
   const [notes, setNotes] = useState("");
   const [filter, setFilter] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
+  const [pageSize, setPageSize] = useState<number | "all">(25);
+  const [showAddErrors, setShowAddErrors] = useState(false);
+  const [page, setPage] = useState(1);
 
   // Revert states
   const [revertOpen, setRevertOpen] = useState(false);
@@ -209,9 +212,8 @@ export default function SubCategoryDetail() {
         const sns = serialNumbers.filter((s) => s.trim());
         if (sns.length === 0) throw new Error("At least one serial number required");
 
-        // Create one item per serial number
-        for (const sn of sns) {
-          const itemId = await inventoryItemsAPI.create({
+        await inventoryItemsAPI.createManyWithAdditionTransactions(
+          sns.map((sn) => ({
             serial_number: sn,
             category_id: subCategory!.category_id,
             subcategory_id: id!,
@@ -220,13 +222,9 @@ export default function SubCategoryDetail() {
             store_name: storeName.trim(),
             supplier_name: supplierName.trim() || undefined,
             purchase_date: purchaseDate || undefined,
-          });
-          await inventoryTransactionsAPI.create({
-            item_id: itemId as string,
-            type: "addition",
-            created_by: appUser?.fullName || appUser?.email || "Unknown User",
-          });
-        }
+          })),
+          appUser?.fullName || appUser?.email || "Unknown User"
+        );
       } else {
         const qty = Number(bulkQuantity);
         if (!qty || qty < 1) throw new Error("Enter a valid quantity");
@@ -237,24 +235,16 @@ export default function SubCategoryDetail() {
           if (!/^\d{7}$/.test(serialNumber)) return highest;
           return Math.max(highest, Number(serialNumber));
         }, 0);
-        let nextSerialNumber = highestSerial + 1;
         const maxSerialNumber = 10 ** BULK_SERIAL_LENGTH - 1;
-        const existingSerialNumbers = new Set(existingItems.map((item) => item.serial_number));
-        const sequentialSerialNumbers: string[] = [];
-        while (sequentialSerialNumbers.length < qty) {
-          if (nextSerialNumber > maxSerialNumber) {
-            throw new Error("There are not enough seven-digit serial numbers remaining");
-          }
-          const serialNumber = String(nextSerialNumber).padStart(BULK_SERIAL_LENGTH, "0");
-          nextSerialNumber += 1;
-          if (existingSerialNumbers.has(serialNumber)) continue;
-          sequentialSerialNumbers.push(serialNumber);
-          existingSerialNumbers.add(serialNumber);
+        if (highestSerial + qty > maxSerialNumber) {
+          throw new Error("There are not enough seven-digit serial numbers remaining");
         }
+        const sequentialSerialNumbers = Array.from({ length: qty }, (_, i) =>
+          String(highestSerial + 1 + i).padStart(BULK_SERIAL_LENGTH, "0")
+        );
 
-        for (let i = 0; i < qty; i++) {
-          const serialNumber = sequentialSerialNumbers[i];
-          const itemId = await inventoryItemsAPI.create({
+        await inventoryItemsAPI.createManyWithAdditionTransactions(
+          sequentialSerialNumbers.map((serialNumber, i) => ({
             serial_number: serialNumber,
             name: `${subCategory?.name || "Item"} #${i + 1}`,
             category_id: subCategory!.category_id,
@@ -264,13 +254,9 @@ export default function SubCategoryDetail() {
             store_name: storeName.trim(),
             supplier_name: supplierName.trim() || undefined,
             purchase_date: purchaseDate || undefined,
-          });
-          await inventoryTransactionsAPI.create({
-            item_id: itemId as string,
-            type: "addition",
-            created_by: appUser?.fullName || appUser?.email || "Unknown User",
-          });
-        }
+          })),
+          appUser?.fullName || appUser?.email || "Unknown User"
+        );
       }
     },
     onSuccess: () => {
@@ -281,6 +267,13 @@ export default function SubCategoryDetail() {
     },
     onError: (err: any) => toast.error(err.message || "Failed to add items"),
   });
+
+  const serialCount = serialNumbers.filter((s) => s.trim()).length;
+  const missingAddField = !storeName.trim()
+    ? "Store name"
+    : addMode === "serial"
+      ? serialCount === 0 && "Serial numbers"
+      : Number(bulkQuantity) < 1 && "Quantity";
 
   const issueMutation = useMutation({
     mutationFn: async () => {
@@ -362,6 +355,7 @@ export default function SubCategoryDetail() {
 
   const closeAddDialog = () => {
     setAddOpen(false);
+    setShowAddErrors(false);
     setAddMode("serial");
     setSerialNumbers([]);
     setBulkQuantity("");
@@ -378,16 +372,25 @@ export default function SubCategoryDetail() {
   const filtered = useMemo(() => {
     const filterLower = filter.toLowerCase();
 
-    return items.filter((i) => {
-      const serialMatch = i.serial_number?.toLowerCase().includes(filterLower);
-      const nameMatch = i.name?.toLowerCase().includes(filterLower);
-      const searchMatches = serialMatch || nameMatch;
+    return items
+      .filter((i) => {
+        const serialMatch = i.serial_number?.toLowerCase().includes(filterLower);
+        const nameMatch = i.name?.toLowerCase().includes(filterLower);
+        const searchMatches = serialMatch || nameMatch;
 
-      const supplierMatches = supplierFilter === "all" || !supplierFilter || i.supplier_name === supplierFilter;
+        const supplierMatches = supplierFilter === "all" || !supplierFilter || i.supplier_name === supplierFilter;
 
-      return searchMatches && supplierMatches;
-    });
+        return searchMatches && supplierMatches;
+      })
+      .sort((a, b) => (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0));
   }, [items, filter, supplierFilter]);
+
+  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedItems = useMemo(
+    () => (pageSize === "all" ? filtered : filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)),
+    [filtered, pageSize, currentPage]
+  );
 
   // Calculate statistics
   const totalItems = items.length;
@@ -537,17 +540,17 @@ export default function SubCategoryDetail() {
         <Input
           placeholder="Search by serial number or name..."
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setPage(1); }}
           className="max-w-sm"
         />
         {filter && (
-          <Button variant="ghost" size="sm" onClick={() => setFilter("")}>
+          <Button variant="ghost" size="sm" onClick={() => { setFilter(""); setPage(1); }}>
             <X className="h-4 w-4" /> Clear
           </Button>
         )}
 
         {uniqueSuppliers.length > 0 && (
-          <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+          <Select value={supplierFilter} onValueChange={(value) => { setSupplierFilter(value); setPage(1); }}>
             <SelectTrigger className="w-40">
               <SelectValue placeholder="All Suppliers" />
             </SelectTrigger>
@@ -568,6 +571,7 @@ export default function SubCategoryDetail() {
           {isLoading ? (
             <div className="p-8 text-center text-muted-foreground">Loading...</div>
           ) : filtered && filtered.length > 0 ? (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -581,7 +585,7 @@ export default function SubCategoryDetail() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((item) => (
+                {pagedItems.map((item) => (
                   <TableRow
                     key={item.id}
                     ref={highlightSerial && item.serial_number === highlightSerial ? scrollToHighlightedRow : undefined}
@@ -656,6 +660,35 @@ export default function SubCategoryDetail() {
                 ))}
               </TableBody>
             </Table>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-sm">
+              <div className="flex items-center gap-1">
+                <span className="mr-2 text-muted-foreground">Show</span>
+                {([25, 50, "all"] as const).map((size) => (
+                  <Button
+                    key={size}
+                    variant={pageSize === size ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => { setPageSize(size); setPage(1); }}
+                  >
+                    {size === "all" ? "All" : size}
+                  </Button>
+                ))}
+              </div>
+              {pageSize !== "all" && (
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">
+                    Page {currentPage} of {totalPages} ({filtered.length} items)
+                  </span>
+                  <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                    Previous
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+            </>
           ) : (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="rounded-full bg-muted p-4 mb-4">
@@ -687,7 +720,7 @@ export default function SubCategoryDetail() {
             <div className="space-y-2">
               <Label className="font-semibold">Store Name *</Label>
               <Select value={storeName} onValueChange={setStoreName}>
-                <SelectTrigger className="text-sm">
+                <SelectTrigger className={`text-sm ${showAddErrors && !storeName.trim() ? "border-destructive ring-2 ring-destructive" : ""}`}>
                   <SelectValue placeholder="Select a store" />
                 </SelectTrigger>
                 <SelectContent>
@@ -743,8 +776,8 @@ export default function SubCategoryDetail() {
             </div>
 
             {addMode === "serial" ? (
-              <div className="space-y-3">
-                <Label className="font-semibold">Serial Numbers *</Label>
+              <div className={`space-y-3 rounded-lg p-2 ${showAddErrors && serialCount === 0 ? "ring-2 ring-destructive" : ""}`}>
+                <Label className={`font-semibold ${showAddErrors && serialCount === 0 ? "text-destructive" : ""}`}>Serial Numbers *</Label>
                 <FastBarcodeScanner
                   onScannedItems={handleScannedItems}
                   existingSerialNumbers={items.map((item) => item.serial_number || "")}
@@ -767,7 +800,7 @@ export default function SubCategoryDetail() {
                   value={bulkQuantity}
                   onChange={(e) => setBulkQuantity(e.target.value)}
                   placeholder="Enter number of items"
-                  className="text-sm"
+                  className={`text-sm ${showAddErrors && Number(bulkQuantity) < 1 ? "border-destructive ring-2 ring-destructive" : ""}`}
                 />
                 <p className="text-xs text-muted-foreground bg-blue-50 dark:bg-blue-950 p-2 rounded">
                   Items will receive sequential serial numbers (0000001, 0000002, 0000003, ...)
@@ -777,9 +810,23 @@ export default function SubCategoryDetail() {
           </div>
           <DialogFooter className="sticky bottom-0 bg-white dark:bg-slate-950 pt-4 mt-4 border-t gap-2 sm:gap-0">
             <Button variant="outline" onClick={closeAddDialog}>Cancel</Button>
-            <Button onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
-              {addMutation.isPending ? "Adding..." : "Add Items"}
-            </Button>
+            <div className="flex flex-col items-end gap-1">
+              {missingAddField && !addMutation.isPending && (
+                <span className="text-xs text-muted-foreground">{missingAddField} required</span>
+              )}
+              <Button
+                onClick={() => {
+                  if (missingAddField) {
+                    setShowAddErrors(true);
+                    return;
+                  }
+                  addMutation.mutate();
+                }}
+                disabled={addMutation.isPending}
+              >
+                {addMutation.isPending ? "Adding..." : "Add Items"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

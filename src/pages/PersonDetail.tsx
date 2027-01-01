@@ -3,17 +3,20 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { personsAPI, personItemsAPI, personItemTransactionsAPI, personSitesAPI } from "@/integrations/firebase/firestore";
 import { realtimePersonsAPI, realtimePersonItemsAPI, realtimePersonItemTransactionsAPI, realtimePersonSitesAPI } from "@/integrations/firebase/realtimeAPI";
+import { technicalProjectsAPI, type TechnicalProject } from "@/integrations/firebase/technicalProjectsAPI";
 import { useAuth } from "@/context/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Package, Pencil, Trash2, Send, MessageSquarePlus, Undo2, Clock } from "lucide-react";
+import { ArrowLeft, Plus, Package, Pencil, Trash2, Send, MessageSquarePlus, Undo2, Clock, Download } from "lucide-react";
+import * as XLSX from "xlsx";
 import { format } from "date-fns";
 import { z } from "zod";
 
@@ -49,11 +52,15 @@ const addSiteSchema = z.object({
   status: z.enum(PERSON_SITE_STATUSES, {
     errorMap: () => ({ message: "Status required" }),
   }),
+  helper_name: z.string().trim().max(100).optional(),
   poc_name: z.string().trim().max(100).optional(),
+  poc_designation: z.string().trim().max(100).optional(),
   poc_contact: z.string().trim().max(20).optional(),
   location: z.string().trim().max(100).optional(),
+  sector: z.string().trim().min(1, "Sector required").max(100),
   scheduled_date: z.string().optional(),
 });
+
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -99,9 +106,13 @@ export default function PersonDetail() {
   const [remarksSite, setRemarksSite] = useState<any>(null);
   const [statusHistorySite, setStatusHistorySite] = useState<any>(null);
   const [siteRemarkText, setSiteRemarkText] = useState("");
+  const [helperName, setHelperName] = useState("");
+  const [pocDesignation, setPocDesignation] = useState("");
   const [pocName, setPocName] = useState("");
   const [pocContact, setPocContact] = useState("");
   const [location, setLocation] = useState("");
+  const [sector, setSector] = useState("");
+  const [technicalProjects, setTechnicalProjects] = useState<TechnicalProject[]>([]);
   const [scheduledDate, setScheduledDate] = useState("");
   const [person, setPerson] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
@@ -109,11 +120,21 @@ export default function PersonDetail() {
   const [issuedItems, setIssuedItems] = useState<any[]>([]);
   const [sites, setSites] = useState<any[]>([]);
   const [siteFilter, setSiteFilter] = useState("");
+  const [siteSectorFilter, setSiteSectorFilter] = useState("all");
   const filteredSites = sites.filter((site) =>
-    (site.site_name || "").toLowerCase().includes(siteFilter.trim().toLowerCase())
+    (site.site_name || "").toLowerCase().includes(siteFilter.trim().toLowerCase()) &&
+    (siteSectorFilter === "all" || site.sector === siteSectorFilter)
   );
+  const [sitePageSize, setSitePageSize] = useState<"25" | "50" | "all">("25");
+  const [sitePage, setSitePage] = useState(1);
+  const sitePageCount = sitePageSize === "all" ? 1 : Math.max(1, Math.ceil(filteredSites.length / Number(sitePageSize)));
+  const currentSitePage = Math.min(sitePage, sitePageCount);
+  const sitePageStart = sitePageSize === "all" ? 0 : (currentSitePage - 1) * Number(sitePageSize);
+  const pagedSites = sitePageSize === "all" ? filteredSites : filteredSites.slice(sitePageStart, sitePageStart + Number(sitePageSize));
 
   // Realtime subscriptions
+  useEffect(() => technicalProjectsAPI.subscribeAll(setTechnicalProjects), []);
+
   useEffect(() => {
     if (!id) return;
 
@@ -249,18 +270,24 @@ export default function PersonDetail() {
       const parsed = addSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
+        helper_name: helperName || undefined,
         poc_name: pocName || undefined,
+        poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
+        sector,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
       });
       await personSitesAPI.create({
         person_id: id!,
         site_name: parsed.site_name,
         status: parsed.status,
+        ...(parsed.helper_name ? { helper_name: parsed.helper_name } : {}),
         ...(parsed.poc_name ? { poc_name: parsed.poc_name } : {}),
+        ...(parsed.poc_designation ? { poc_designation: parsed.poc_designation } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
+        ...(parsed.sector ? { sector: parsed.sector } : {}),
         ...(parsed.scheduled_date ? { scheduled_date: parsed.scheduled_date } : {}),
       });
     },
@@ -269,8 +296,11 @@ export default function PersonDetail() {
       toast.success("Site added");
       setAddSiteOpen(false);
       setSiteName("");
+      setSector("");
       setSiteStatus("");
+      setHelperName("");
       setPocName("");
+      setPocDesignation("");
       setPocContact("");
       setLocation("");
       setScheduledDate("");
@@ -286,18 +316,24 @@ export default function PersonDetail() {
       const parsed = addSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
+        helper_name: helperName || undefined,
         poc_name: pocName || undefined,
+        poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
+        sector,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
       });
       const currentSite = sites.find((site) => site.id === editSiteId);
       await personSitesAPI.update(editSiteId!, {
         site_name: parsed.site_name,
         status: parsed.status,
+        helper_name: parsed.helper_name || "",
+        poc_designation: parsed.poc_designation || "",
         ...(parsed.poc_name ? { poc_name: parsed.poc_name } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
+        sector: parsed.sector,
         scheduled_date: siteStatus === "Scheduled" ? parsed.scheduled_date || "" : "",
         completed_date: siteStatus === "Completed"
           ? currentSite?.status === "Completed" ? currentSite?.completed_date || "" : format(new Date(), "yyyy-MM-dd")
@@ -323,7 +359,9 @@ export default function PersonDetail() {
       setEditSiteId(null);
       setSiteName("");
       setSiteStatus("");
+      setHelperName("");
       setPocName("");
+      setPocDesignation("");
       setPocContact("");
       setLocation("");
       setScheduledDate("");
@@ -483,13 +521,71 @@ export default function PersonDetail() {
     setIssueOpen(true);
   };
 
+  const exportToExcel = (sheetName: string, fileName: string, headers: string[], rows: (string | number)[][]) => {
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    XLSX.writeFile(workbook, `${fileName}-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+  };
+
+  const exportInventoryExcel = () => {
+    exportToExcel(
+      "Inventory Items",
+      `${person?.name || "person"}-inventory-items`,
+      ["Item Name", "Quantity", "Serial No.", "Notes", "Added"],
+      filtered.map((item) => [item.item_name, item.quantity, item.serial_no || "", item.notes || "", format(new Date(item.created_at), "yyyy-MM-dd")]),
+    );
+  };
+
+  const exportIssuedExcel = () => {
+    exportToExcel(
+      "Issued Items",
+      `${person?.name || "person"}-issued-items`,
+      ["Item Name", "Quantity Issued", "Serial No.", "Recipient Name", "Description", "Issued On", "Status"],
+      issuedItems.map((transaction: any) => [
+        transaction.item_name,
+        transaction.quantity_issued,
+        transaction.serial_no || "",
+        transaction.recipient_name || "",
+        transaction.notes || "",
+        format(new Date(transaction.created_at), "yyyy-MM-dd h:mm a"),
+        transaction.reverted_at ? "Returned to inventory" : "Issued",
+      ]),
+    );
+  };
+
+  const exportSitesExcel = () => {
+    exportToExcel(
+      "Assign Sites",
+      `${person?.name || "person"}-assigned-sites`,
+      ["Sr.", "Site Name", "Location", "Sector", "Helper Name", "POC Name", "POC Designation", "POC Contact", "Status", "Scheduled Date", "Completed Date", "Remarks"],
+      filteredSites.map((site, index) => [
+        filteredSites.length - index,
+        site.site_name || "",
+        site.location || "",
+        site.sector || "",
+        site.helper_name || "",
+        site.poc_name || "",
+        site.poc_designation || "",
+        site.poc_contact || "",
+        site.status || "",
+        site.scheduled_date || "",
+        site.completed_date || "",
+        site.remarks?.length || 0,
+      ]),
+    );
+  };
+
   const openEditSite = (site: any) => {
     setEditSiteId(site.id);
     setSiteName(site.site_name);
     setSiteStatus(site.status);
+    setHelperName(site.helper_name || "");
     setPocName(site.poc_name || "");
+    setPocDesignation(site.poc_designation || "");
     setPocContact(site.poc_contact || "");
     setLocation(site.location || "");
+    setSector(site.sector || "");
     setScheduledDate(site.scheduled_date || "");
     setEditSiteOpen(true);
   };
@@ -527,11 +623,11 @@ export default function PersonDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="inventory" className="space-y-4">
+      <Tabs defaultValue="sites" className="space-y-4">
         <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsTrigger value="sites">Assign Sites</TabsTrigger>
           <TabsTrigger value="inventory">Inventory Items</TabsTrigger>
           <TabsTrigger value="issued">Issued Items</TabsTrigger>
-          <TabsTrigger value="sites">Assign Sites</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inventory" className="space-y-4">
@@ -542,9 +638,14 @@ export default function PersonDetail() {
               onChange={(e) => setFilter(e.target.value)}
               className="w-full sm:max-w-sm"
             />
-            <Button onClick={() => setAddOpen(true)} className="w-full gap-2 sm:w-auto">
-              <Plus className="h-4 w-4" /> Add Item
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button variant="outline" onClick={exportInventoryExcel} disabled={filtered.length === 0} className="w-full gap-2 sm:w-auto">
+                <Download className="h-4 w-4" /> Excel
+              </Button>
+              <Button onClick={() => setAddOpen(true)} className="w-full gap-2 sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Item
+              </Button>
+            </div>
           </div>
 
           <Card>
@@ -624,6 +725,11 @@ export default function PersonDetail() {
         </TabsContent>
 
         <TabsContent value="issued" className="space-y-4">
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={exportIssuedExcel} disabled={issuedItems.length === 0} className="w-full gap-2 sm:w-auto">
+              <Download className="h-4 w-4" /> Excel
+            </Button>
+          </div>
           <Card>
             <CardContent className="p-0">
               {issuedItems && issuedItems.length > 0 ? (
@@ -692,12 +798,30 @@ export default function PersonDetail() {
             <Input
               placeholder="Search by site name..."
               value={siteFilter}
-              onChange={(e) => setSiteFilter(e.target.value)}
+              onChange={(e) => { setSiteFilter(e.target.value); setSitePage(1); }}
               className="w-full sm:max-w-sm"
             />
-            <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
-              <Plus className="h-4 w-4" /> Add Site
-            </Button>
+            <Select value={siteSectorFilter} onValueChange={(value) => { setSiteSectorFilter(value); setSitePage(1); }}>
+              <SelectTrigger className="w-full sm:w-56" aria-label="Filter by sector">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-64">
+                <SelectItem value="all">All sectors</SelectItem>
+                {technicalProjects.map((project) => (
+                  <SelectItem key={project.id} value={project.name}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button variant="outline" onClick={exportSitesExcel} disabled={filteredSites.length === 0} className="w-full gap-2 sm:w-auto">
+                <Download className="h-4 w-4" /> Excel
+              </Button>
+              <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Site
+              </Button>
+            </div>
           </div>
 
           <Card>
@@ -709,6 +833,8 @@ export default function PersonDetail() {
                       <TableHead className="w-12">Sr.</TableHead>
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
+                      <TableHead>Sector</TableHead>
+                      <TableHead>Helper Name</TableHead>
                       <TableHead className="w-[2in] min-w-[2in] max-w-[2in]">POC Name / Contact</TableHead>
                       <TableHead className="text-center">Status</TableHead>
                       <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Scheduled Date</TableHead>
@@ -720,18 +846,21 @@ export default function PersonDetail() {
                   <TableBody>
                     {filteredSites.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell colSpan={11} className="py-8 text-center text-sm text-muted-foreground">
                           No sites match "{siteFilter}"
                         </TableCell>
                       </TableRow>
                     )}
-                    {filteredSites.map((site, index) => (
+                    {pagedSites.map((site, index) => (
                       <TableRow key={site.id} className={`${PERSON_SITE_STATUS_ROW_CLASSES[site.status as (typeof PERSON_SITE_STATUSES)[number]] || "bg-background hover:bg-muted/50"} transition-colors`}>
-                        <TableCell className="text-muted-foreground">{filteredSites.length - index}</TableCell>
+                        <TableCell className="text-muted-foreground">{filteredSites.length - (sitePageStart + index)}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{site.sector || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{site.helper_name || "—"}</TableCell>
                         <TableCell className="w-[2in] min-w-[2in] max-w-[2in] whitespace-normal break-words">
                           <div className="font-medium">{site.poc_name || "—"}</div>
+                          {site.poc_designation && <div className="text-sm text-muted-foreground">{site.poc_designation}</div>}
                           <div className="text-sm text-muted-foreground">{site.poc_contact || "—"}</div>
                         </TableCell>
                         <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1 text-center">
@@ -820,6 +949,37 @@ export default function PersonDetail() {
               )}
             </CardContent>
           </Card>
+          {filteredSites.length > 0 && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>Rows per page</span>
+                <Select
+                  value={sitePageSize}
+                  onValueChange={(value) => { setSitePageSize(value as "25" | "50" | "all"); setSitePage(1); }}
+                >
+                  <SelectTrigger className="h-9 w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <span className="text-sm text-muted-foreground">
+                  Page {currentSitePage} of {sitePageCount} ({filteredSites.length} sites)
+                </span>
+                <Button variant="outline" size="sm" onClick={() => setSitePage(currentSitePage - 1)} disabled={currentSitePage <= 1}>
+                  Previous
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setSitePage(currentSitePage + 1)} disabled={currentSitePage >= sitePageCount}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
@@ -1050,11 +1210,26 @@ export default function PersonDetail() {
 
       {/* Add Site Dialog */}
       <Dialog open={addSiteOpen} onOpenChange={setAddSiteOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Add Site to {person?.name}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
+            <div className="space-y-2">
+              <Label htmlFor="add-site-sector">Sector *</Label>
+              <Select value={sector} onValueChange={setSector}>
+                <SelectTrigger id="add-site-sector" className="w-full">
+                  <SelectValue placeholder="Select sector..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {technicalProjects.map((project) => (
+                    <SelectItem key={project.id} value={project.name}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
@@ -1072,6 +1247,16 @@ export default function PersonDetail() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. 123 Main St, New York, NY"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-site-helper-name">Helper Name</Label>
+              <Input
+                id="add-site-helper-name"
+                value={helperName}
+                onChange={(e) => setHelperName(e.target.value)}
+                placeholder="e.g. Ali Khan"
                 maxLength={100}
               />
             </div>
@@ -1096,16 +1281,29 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="add-site-poc-designation">Designation</Label>
+              <Input
+                id="add-site-poc-designation"
+                value={pocDesignation}
+                onChange={(e) => setPocDesignation(e.target.value)}
+                placeholder="e.g. Manager, Engineer"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="add-site-status">Status *</Label>
-              <select
-                id="add-site-status"
-                value={siteStatus}
-                onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">Select status...</option>
-                {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-              </select>
+              <Select value={siteStatus} onValueChange={(value) => setSiteStatus(value as (typeof PERSON_SITE_STATUSES)[number])}>
+                <SelectTrigger id="add-site-status" className="w-full">
+                  <SelectValue placeholder="Select status..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {PERSON_SITE_STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
@@ -1179,14 +1377,30 @@ export default function PersonDetail() {
       </Dialog>
 
       <Dialog open={editSiteOpen} onOpenChange={setEditSiteOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Edit Site</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
             <div className="space-y-2">
-              <Label>Site Name *</Label>
+              <Label htmlFor="edit-site-sector">Sector *</Label>
+              <Select value={sector} onValueChange={setSector}>
+                <SelectTrigger id="edit-site-sector" className="w-full">
+                  <SelectValue placeholder="Select sector..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {technicalProjects.map((project) => (
+                    <SelectItem key={project.id} value={project.name}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-site-name">Site Name *</Label>
               <Input
+                id="edit-site-name"
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
                 placeholder="e.g. New York Office, London Branch"
@@ -1194,8 +1408,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label htmlFor="edit-site-location">Location</Label>
               <Input
+                id="edit-site-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. 123 Main St, New York, NY"
@@ -1203,8 +1418,19 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Name</Label>
+              <Label htmlFor="edit-site-helper-name">Helper Name</Label>
               <Input
+                id="edit-site-helper-name"
+                value={helperName}
+                onChange={(e) => setHelperName(e.target.value)}
+                placeholder="e.g. Ali Khan"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-site-poc-name">POC Name</Label>
+              <Input
+                id="edit-site-poc-name"
                 value={pocName}
                 onChange={(e) => setPocName(e.target.value)}
                 placeholder="e.g. John Smith"
@@ -1212,8 +1438,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Contact Number</Label>
+              <Label htmlFor="edit-site-poc-contact">POC Contact Number</Label>
               <Input
+                id="edit-site-poc-contact"
                 value={pocContact}
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
@@ -1221,28 +1448,47 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Status *</Label>
-              <select
-                value={siteStatus}
-                onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
-              >
-                <option value="">Select status...</option>
-                {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-              </select>
+              <Label htmlFor="edit-site-poc-designation">Designation</Label>
+              <Input
+                id="edit-site-poc-designation"
+                value={pocDesignation}
+                onChange={(e) => setPocDesignation(e.target.value)}
+                placeholder="e.g. Manager, Engineer"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-site-status">Status *</Label>
+              <Select value={siteStatus} onValueChange={(value) => setSiteStatus(value as (typeof PERSON_SITE_STATUSES)[number])}>
+                <SelectTrigger id="edit-site-status" className="w-full">
+                  <SelectValue placeholder="Select status..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {PERSON_SITE_STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
-                <Label>Scheduled Date</Label>
-                <Input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} />
+                <Label htmlFor="edit-site-scheduled-date">Scheduled Date</Label>
+                <Input
+                  id="edit-site-scheduled-date"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditSiteOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditSiteOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => editSiteMutation.mutate()} disabled={editSiteMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => editSiteMutation.mutate()} disabled={editSiteMutation.isPending}>
               {editSiteMutation.isPending ? "Updating..." : "Update Site"}
             </Button>
           </DialogFooter>

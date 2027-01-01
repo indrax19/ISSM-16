@@ -14,6 +14,7 @@ import {
   startAfter,
   getCountFromServer,
   runTransaction,
+  writeBatch,
 } from "firebase/firestore";
 import { removeUndefined, handleFirestoreError } from "./utils";
 
@@ -124,9 +125,12 @@ export interface PersonSite {
   status: "Scheduled" | "Completed" | "Travelling" | "Onsite – Work In Progress" | "On Hold / Access Issue" | "Issue / Escalated" | "Onsite – Completed" | "Returned to Base" | "Cancelled / Aborted" | "Standby / Idle";
   scheduled_date?: string;
   completed_date?: string;
+  helper_name?: string;
   poc_name?: string;
+  poc_designation?: string;
   poc_contact?: string;
   location?: string;
+  sector?: string;
   remarks?: PersonSiteRemark[];
   status_history?: PersonSiteStatusHistory[];
   created_at?: string;
@@ -512,6 +516,73 @@ export const inventoryItemsAPI = {
         error.code === "permission-denied"
           ? "Permission denied. Check your Firestore rules."
           : error.message || "Failed to create item"
+      );
+    }
+  },
+
+  async getExistingSerialNumbers(serialNumbers: string[]): Promise<Set<string>> {
+    const IN_QUERY_LIMIT = 30;
+    const unique = [...new Set(serialNumbers)];
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += IN_QUERY_LIMIT) {
+      chunks.push(unique.slice(i, i + IN_QUERY_LIMIT));
+    }
+    const snapshots = await Promise.all(
+      chunks.map((chunk) =>
+        getDocs(query(collection(db, "inventory_items"), where("serial_number", "in", chunk)))
+      )
+    );
+    const existing = new Set<string>();
+    snapshots.forEach((snapshot) =>
+      snapshot.docs.forEach((d) => existing.add(d.data().serial_number))
+    );
+    return existing;
+  },
+
+  async createManyWithAdditionTransactions(
+    items: Partial<InventoryItem>[],
+    createdBy: string
+  ): Promise<void> {
+    const BATCH_ITEM_LIMIT = 250;
+    try {
+      const serials = items.map((item) => item.serial_number).filter(Boolean) as string[];
+      const seen = new Set<string>();
+      for (const serial of serials) {
+        if (seen.has(serial)) {
+          throw new Error(`Serial number "${serial}" already exists in the database`);
+        }
+        seen.add(serial);
+      }
+      const existing = await this.getExistingSerialNumbers(serials);
+      if (existing.size > 0) {
+        throw new Error(`Serial number "${[...existing][0]}" already exists in the database`);
+      }
+
+      const baseTime = Date.now();
+      for (let start = 0; start < items.length; start += BATCH_ITEM_LIMIT) {
+        const batch = writeBatch(db);
+        for (let offset = start; offset < Math.min(start + BATCH_ITEM_LIMIT, items.length); offset++) {
+          const createdAt = new Date(baseTime + offset).toISOString();
+          const itemRef = doc(collection(db, "inventory_items"));
+          batch.set(itemRef, removeUndefined({ ...items[offset], created_at: createdAt }));
+          const transactionRef = doc(collection(db, "inventory_transactions"));
+          batch.set(
+            transactionRef,
+            removeUndefined({
+              item_id: itemRef.id,
+              type: "addition",
+              created_by: createdBy,
+              created_at: createdAt,
+            })
+          );
+        }
+        await batch.commit();
+      }
+    } catch (error: any) {
+      throw new Error(
+        error.code === "permission-denied"
+          ? "Permission denied. Check your Firestore rules."
+          : error.message || "Failed to create items"
       );
     }
   },

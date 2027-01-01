@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { usersAPI, User, AVAILABLE_PERMISSIONS, AVAILABLE_PERMISSION_GROUPS } from "@/integrations/firebase/usersAPI";
+import { personsAPI } from "@/integrations/firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -377,13 +378,19 @@ export default function ManageUsers() {
 
     setLoading(true);
     try {
-      await usersAPI.createWithPassword(
+      const permissions =
+        newUserRole === "admin" ? [] : [...new Set([...newUserPermissions, "personal-inventory"])];
+      const createdUser = await usersAPI.createWithPassword(
         newUserEmail,
         newUserPassword,
         newUserName,
         newUserRole,
-        newUserRole === "admin" ? [] : newUserPermissions
+        permissions
       );
+      await personsAPI.create({
+        name: newUserName.trim(),
+        assignedUsers: [createdUser.id],
+      });
       toast.success("User added successfully!");
       setNewUserEmail("");
       setNewUserName("");
