@@ -129,6 +129,7 @@ export interface PersonSite {
   poc_designation?: string;
   poc_contact?: string;
   location?: string;
+  sector?: string;
   remarks?: PersonSiteRemark[];
   status_history?: PersonSiteStatusHistory[];
   created_at?: string;

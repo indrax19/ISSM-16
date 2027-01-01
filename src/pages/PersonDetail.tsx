@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { personsAPI, personItemsAPI, personItemTransactionsAPI, personSitesAPI } from "@/integrations/firebase/firestore";
 import { realtimePersonsAPI, realtimePersonItemsAPI, realtimePersonItemTransactionsAPI, realtimePersonSitesAPI } from "@/integrations/firebase/realtimeAPI";
+import { technicalProjectsAPI, type TechnicalProject } from "@/integrations/firebase/technicalProjectsAPI";
 import { useAuth } from "@/context/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
@@ -54,6 +55,7 @@ const addSiteSchema = z.object({
   poc_designation: z.string().trim().max(100).optional(),
   poc_contact: z.string().trim().max(20).optional(),
   location: z.string().trim().max(100).optional(),
+  sector: z.string().trim().max(100).optional(),
   scheduled_date: z.string().optional(),
 });
 
@@ -106,6 +108,8 @@ export default function PersonDetail() {
   const [pocName, setPocName] = useState("");
   const [pocContact, setPocContact] = useState("");
   const [location, setLocation] = useState("");
+  const [sector, setSector] = useState("");
+  const [technicalProjects, setTechnicalProjects] = useState<TechnicalProject[]>([]);
   const [scheduledDate, setScheduledDate] = useState("");
   const [person, setPerson] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
@@ -118,6 +122,8 @@ export default function PersonDetail() {
   );
 
   // Realtime subscriptions
+  useEffect(() => technicalProjectsAPI.subscribeAll(setTechnicalProjects), []);
+
   useEffect(() => {
     if (!id) return;
 
@@ -258,6 +264,7 @@ export default function PersonDetail() {
         poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
+        sector: sector || undefined,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
       });
       await personSitesAPI.create({
@@ -269,6 +276,7 @@ export default function PersonDetail() {
         ...(parsed.poc_designation ? { poc_designation: parsed.poc_designation } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
+        ...(parsed.sector ? { sector: parsed.sector } : {}),
         ...(parsed.scheduled_date ? { scheduled_date: parsed.scheduled_date } : {}),
       });
     },
@@ -277,6 +285,7 @@ export default function PersonDetail() {
       toast.success("Site added");
       setAddSiteOpen(false);
       setSiteName("");
+      setSector("");
       setSiteStatus("");
       setHelperName("");
       setPocName("");
@@ -1075,7 +1084,7 @@ export default function PersonDetail() {
           <DialogHeader>
             <DialogTitle>Add Site to {person?.name}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
             <div className="space-y-2">
               <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
@@ -1135,6 +1144,18 @@ export default function PersonDetail() {
                 placeholder="e.g. Manager, Engineer"
                 maxLength={100}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-site-sector">Sector</Label>
+              <select
+                id="add-site-sector"
+                value={sector}
+                onChange={(e) => setSector(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">Select sector...</option>
+                {technicalProjects.map((project) => <option key={project.id} value={project.name}>{project.name}</option>)}
+              </select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="add-site-status">Status *</Label>
