@@ -262,6 +262,13 @@ export default function SubCategoryDetail() {
     onError: (err: any) => toast.error(err.message || "Failed to add items"),
   });
 
+  const serialCount = serialNumbers.filter((s) => s.trim()).length;
+  const missingAddField = !storeName.trim()
+    ? "Store name"
+    : addMode === "serial"
+      ? serialCount === 0 && "Serial numbers"
+      : Number(bulkQuantity) < 1 && "Quantity";
+
   const issueMutation = useMutation({
     mutationFn: async () => {
       const parsed = issueSchema.parse({ recipient_name: recipient, notes: notes || undefined });
@@ -796,9 +803,17 @@ export default function SubCategoryDetail() {
           </div>
           <DialogFooter className="sticky bottom-0 bg-white dark:bg-slate-950 pt-4 mt-4 border-t gap-2 sm:gap-0">
             <Button variant="outline" onClick={closeAddDialog}>Cancel</Button>
-            <Button onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
-              {addMutation.isPending ? "Adding..." : "Add Items"}
-            </Button>
+            <div className="flex flex-col items-end gap-1">
+              {missingAddField && !addMutation.isPending && (
+                <span className="text-xs text-muted-foreground">{missingAddField} required</span>
+              )}
+              <Button
+                onClick={() => addMutation.mutate()}
+                disabled={addMutation.isPending || Boolean(missingAddField)}
+              >
+                {addMutation.isPending ? "Adding..." : "Add Items"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
