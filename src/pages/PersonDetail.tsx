@@ -55,9 +55,11 @@ const addSiteSchema = z.object({
   poc_designation: z.string().trim().max(100).optional(),
   poc_contact: z.string().trim().max(20).optional(),
   location: z.string().trim().max(100).optional(),
-  sector: z.string().trim().max(100).optional(),
+  sector: z.string().trim().min(1, "Sector required").max(100),
   scheduled_date: z.string().optional(),
 });
+
+const editSiteSchema = addSiteSchema.omit({ sector: true });
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -264,7 +266,7 @@ export default function PersonDetail() {
         poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
-        sector: sector || undefined,
+        sector,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
       });
       await personSitesAPI.create({
@@ -302,7 +304,7 @@ export default function PersonDetail() {
 
   const editSiteMutation = useMutation({
     mutationFn: async () => {
-      const parsed = addSiteSchema.parse({
+      const parsed = editSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
         helper_name: helperName || undefined,
@@ -1080,11 +1082,11 @@ export default function PersonDetail() {
 
       {/* Add Site Dialog */}
       <Dialog open={addSiteOpen} onOpenChange={setAddSiteOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-2xl">
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Add Site to {person?.name}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-start">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
             <div className="space-y-2">
               <Label htmlFor="add-site-name">Site Name *</Label>
               <Input
@@ -1146,11 +1148,12 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-site-sector">Sector</Label>
+              <Label htmlFor="add-site-sector">Sector *</Label>
               <select
                 id="add-site-sector"
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
+                required
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="">Select sector...</option>
