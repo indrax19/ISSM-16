@@ -63,6 +63,7 @@ export default function SubCategoryDetail() {
   const [filter, setFilter] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
   const [pageSize, setPageSize] = useState<number | "all">(25);
+  const [showAddErrors, setShowAddErrors] = useState(false);
   const [page, setPage] = useState(1);
 
   // Revert states
@@ -349,6 +350,7 @@ export default function SubCategoryDetail() {
 
   const closeAddDialog = () => {
     setAddOpen(false);
+    setShowAddErrors(false);
     setAddMode("serial");
     setSerialNumbers([]);
     setBulkQuantity("");
@@ -713,7 +715,7 @@ export default function SubCategoryDetail() {
             <div className="space-y-2">
               <Label className="font-semibold">Store Name *</Label>
               <Select value={storeName} onValueChange={setStoreName}>
-                <SelectTrigger className="text-sm">
+                <SelectTrigger className={`text-sm ${showAddErrors && !storeName.trim() ? "border-destructive ring-2 ring-destructive" : ""}`}>
                   <SelectValue placeholder="Select a store" />
                 </SelectTrigger>
                 <SelectContent>
@@ -769,8 +771,8 @@ export default function SubCategoryDetail() {
             </div>
 
             {addMode === "serial" ? (
-              <div className="space-y-3">
-                <Label className="font-semibold">Serial Numbers *</Label>
+              <div className={`space-y-3 rounded-lg p-2 ${showAddErrors && serialCount === 0 ? "ring-2 ring-destructive" : ""}`}>
+                <Label className={`font-semibold ${showAddErrors && serialCount === 0 ? "text-destructive" : ""}`}>Serial Numbers *</Label>
                 <FastBarcodeScanner
                   onScannedItems={handleScannedItems}
                   existingSerialNumbers={items.map((item) => item.serial_number || "")}
@@ -793,7 +795,7 @@ export default function SubCategoryDetail() {
                   value={bulkQuantity}
                   onChange={(e) => setBulkQuantity(e.target.value)}
                   placeholder="Enter number of items"
-                  className="text-sm"
+                  className={`text-sm ${showAddErrors && Number(bulkQuantity) < 1 ? "border-destructive ring-2 ring-destructive" : ""}`}
                 />
                 <p className="text-xs text-muted-foreground bg-blue-50 dark:bg-blue-950 p-2 rounded">
                   Items will receive sequential serial numbers (0000001, 0000002, 0000003, ...)
@@ -808,8 +810,14 @@ export default function SubCategoryDetail() {
                 <span className="text-xs text-muted-foreground">{missingAddField} required</span>
               )}
               <Button
-                onClick={() => addMutation.mutate()}
-                disabled={addMutation.isPending || Boolean(missingAddField)}
+                onClick={() => {
+                  if (missingAddField) {
+                    setShowAddErrors(true);
+                    return;
+                  }
+                  addMutation.mutate();
+                }}
+                disabled={addMutation.isPending}
               >
                 {addMutation.isPending ? "Adding..." : "Add Items"}
               </Button>
