@@ -49,7 +49,9 @@ const addSiteSchema = z.object({
   status: z.enum(PERSON_SITE_STATUSES, {
     errorMap: () => ({ message: "Status required" }),
   }),
+  helper_name: z.string().trim().max(100).optional(),
   poc_name: z.string().trim().max(100).optional(),
+  poc_designation: z.string().trim().max(100).optional(),
   poc_contact: z.string().trim().max(20).optional(),
   location: z.string().trim().max(100).optional(),
   scheduled_date: z.string().optional(),
@@ -99,6 +101,8 @@ export default function PersonDetail() {
   const [remarksSite, setRemarksSite] = useState<any>(null);
   const [statusHistorySite, setStatusHistorySite] = useState<any>(null);
   const [siteRemarkText, setSiteRemarkText] = useState("");
+  const [helperName, setHelperName] = useState("");
+  const [pocDesignation, setPocDesignation] = useState("");
   const [pocName, setPocName] = useState("");
   const [pocContact, setPocContact] = useState("");
   const [location, setLocation] = useState("");
@@ -249,7 +253,9 @@ export default function PersonDetail() {
       const parsed = addSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
+        helper_name: helperName || undefined,
         poc_name: pocName || undefined,
+        poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
@@ -258,7 +264,9 @@ export default function PersonDetail() {
         person_id: id!,
         site_name: parsed.site_name,
         status: parsed.status,
+        ...(parsed.helper_name ? { helper_name: parsed.helper_name } : {}),
         ...(parsed.poc_name ? { poc_name: parsed.poc_name } : {}),
+        ...(parsed.poc_designation ? { poc_designation: parsed.poc_designation } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
         ...(parsed.scheduled_date ? { scheduled_date: parsed.scheduled_date } : {}),
@@ -270,7 +278,9 @@ export default function PersonDetail() {
       setAddSiteOpen(false);
       setSiteName("");
       setSiteStatus("");
+      setHelperName("");
       setPocName("");
+      setPocDesignation("");
       setPocContact("");
       setLocation("");
       setScheduledDate("");
@@ -286,7 +296,9 @@ export default function PersonDetail() {
       const parsed = addSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
+        helper_name: helperName || undefined,
         poc_name: pocName || undefined,
+        poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
@@ -295,6 +307,8 @@ export default function PersonDetail() {
       await personSitesAPI.update(editSiteId!, {
         site_name: parsed.site_name,
         status: parsed.status,
+        helper_name: parsed.helper_name || "",
+        poc_designation: parsed.poc_designation || "",
         ...(parsed.poc_name ? { poc_name: parsed.poc_name } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
@@ -323,7 +337,9 @@ export default function PersonDetail() {
       setEditSiteId(null);
       setSiteName("");
       setSiteStatus("");
+      setHelperName("");
       setPocName("");
+      setPocDesignation("");
       setPocContact("");
       setLocation("");
       setScheduledDate("");
@@ -487,7 +503,9 @@ export default function PersonDetail() {
     setEditSiteId(site.id);
     setSiteName(site.site_name);
     setSiteStatus(site.status);
+    setHelperName(site.helper_name || "");
     setPocName(site.poc_name || "");
+    setPocDesignation(site.poc_designation || "");
     setPocContact(site.poc_contact || "");
     setLocation(site.location || "");
     setScheduledDate(site.scheduled_date || "");
@@ -709,6 +727,7 @@ export default function PersonDetail() {
                       <TableHead className="w-12">Sr.</TableHead>
                       <TableHead>Site Name</TableHead>
                       <TableHead>Location</TableHead>
+                      <TableHead>Helper Name</TableHead>
                       <TableHead className="w-[2in] min-w-[2in] max-w-[2in]">POC Name / Contact</TableHead>
                       <TableHead className="text-center">Status</TableHead>
                       <TableHead className="w-[1.6in] min-w-[1.6in] max-w-[1.6in] text-center">Scheduled Date</TableHead>
@@ -720,7 +739,7 @@ export default function PersonDetail() {
                   <TableBody>
                     {filteredSites.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">
                           No sites match "{siteFilter}"
                         </TableCell>
                       </TableRow>
@@ -730,8 +749,10 @@ export default function PersonDetail() {
                         <TableCell className="text-muted-foreground">{filteredSites.length - index}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{site.helper_name || "—"}</TableCell>
                         <TableCell className="w-[2in] min-w-[2in] max-w-[2in] whitespace-normal break-words">
                           <div className="font-medium">{site.poc_name || "—"}</div>
+                          {site.poc_designation && <div className="text-sm text-muted-foreground">{site.poc_designation}</div>}
                           <div className="text-sm text-muted-foreground">{site.poc_contact || "—"}</div>
                         </TableCell>
                         <TableCell className="w-[1in] min-w-[1in] max-w-[1in] px-1 text-center">
@@ -1076,6 +1097,16 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="add-site-helper-name">Helper Name</Label>
+              <Input
+                id="add-site-helper-name"
+                value={helperName}
+                onChange={(e) => setHelperName(e.target.value)}
+                placeholder="e.g. Ali Khan"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="add-site-poc-name">POC Name</Label>
               <Input
                 id="add-site-poc-name"
@@ -1093,6 +1124,16 @@ export default function PersonDetail() {
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
                 maxLength={20}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-site-poc-designation">Designation</Label>
+              <Input
+                id="add-site-poc-designation"
+                value={pocDesignation}
+                onChange={(e) => setPocDesignation(e.target.value)}
+                placeholder="e.g. Manager, Engineer"
+                maxLength={100}
               />
             </div>
             <div className="space-y-2">
@@ -1179,7 +1220,7 @@ export default function PersonDetail() {
       </Dialog>
 
       <Dialog open={editSiteOpen} onOpenChange={setEditSiteOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Site</DialogTitle>
           </DialogHeader>
@@ -1203,6 +1244,15 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
+              <Label>Helper Name</Label>
+              <Input
+                value={helperName}
+                onChange={(e) => setHelperName(e.target.value)}
+                placeholder="e.g. Ali Khan"
+                maxLength={100}
+              />
+            </div>
+            <div className="space-y-2">
               <Label>POC Name</Label>
               <Input
                 value={pocName}
@@ -1218,6 +1268,15 @@ export default function PersonDetail() {
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
                 maxLength={20}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Designation</Label>
+              <Input
+                value={pocDesignation}
+                onChange={(e) => setPocDesignation(e.target.value)}
+                placeholder="e.g. Manager, Engineer"
+                maxLength={100}
               />
             </div>
             <div className="space-y-2">

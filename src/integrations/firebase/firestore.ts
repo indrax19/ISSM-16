@@ -124,7 +124,9 @@ export interface PersonSite {
   status: "Scheduled" | "Completed" | "Travelling" | "Onsite – Work In Progress" | "On Hold / Access Issue" | "Issue / Escalated" | "Onsite – Completed" | "Returned to Base" | "Cancelled / Aborted" | "Standby / Idle";
   scheduled_date?: string;
   completed_date?: string;
+  helper_name?: string;
   poc_name?: string;
+  poc_designation?: string;
   poc_contact?: string;
   location?: string;
   remarks?: PersonSiteRemark[];
