@@ -60,7 +60,6 @@ const addSiteSchema = z.object({
   scheduled_date: z.string().optional(),
 });
 
-const editSiteSchema = addSiteSchema.omit({ sector: true });
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -311,7 +310,7 @@ export default function PersonDetail() {
 
   const editSiteMutation = useMutation({
     mutationFn: async () => {
-      const parsed = editSiteSchema.parse({
+      const parsed = addSiteSchema.parse({
         site_name: siteName,
         status: siteStatus,
         helper_name: helperName || undefined,
@@ -319,6 +318,7 @@ export default function PersonDetail() {
         poc_designation: pocDesignation || undefined,
         poc_contact: pocContact || undefined,
         location: location || undefined,
+        sector,
         scheduled_date: siteStatus === "Scheduled" ? scheduledDate || undefined : undefined,
       });
       const currentSite = sites.find((site) => site.id === editSiteId);
@@ -330,6 +330,7 @@ export default function PersonDetail() {
         ...(parsed.poc_name ? { poc_name: parsed.poc_name } : {}),
         ...(parsed.poc_contact ? { poc_contact: parsed.poc_contact } : {}),
         ...(parsed.location ? { location: parsed.location } : {}),
+        sector: parsed.sector,
         scheduled_date: siteStatus === "Scheduled" ? parsed.scheduled_date || "" : "",
         completed_date: siteStatus === "Completed"
           ? currentSite?.status === "Completed" ? currentSite?.completed_date || "" : format(new Date(), "yyyy-MM-dd")
@@ -526,6 +527,7 @@ export default function PersonDetail() {
     setPocDesignation(site.poc_designation || "");
     setPocContact(site.poc_contact || "");
     setLocation(site.location || "");
+    setSector(site.sector || "");
     setScheduledDate(site.scheduled_date || "");
     setEditSiteOpen(true);
   };
@@ -1289,14 +1291,30 @@ export default function PersonDetail() {
       </Dialog>
 
       <Dialog open={editSiteOpen} onOpenChange={setEditSiteOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Edit Site</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
             <div className="space-y-2">
-              <Label>Site Name *</Label>
+              <Label htmlFor="edit-site-sector">Sector *</Label>
+              <Select value={sector} onValueChange={setSector}>
+                <SelectTrigger id="edit-site-sector" className="w-full">
+                  <SelectValue placeholder="Select sector..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {technicalProjects.map((project) => (
+                    <SelectItem key={project.id} value={project.name}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-site-name">Site Name *</Label>
               <Input
+                id="edit-site-name"
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
                 placeholder="e.g. New York Office, London Branch"
@@ -1304,8 +1322,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label htmlFor="edit-site-location">Location</Label>
               <Input
+                id="edit-site-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. 123 Main St, New York, NY"
@@ -1313,8 +1332,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Helper Name</Label>
+              <Label htmlFor="edit-site-helper-name">Helper Name</Label>
               <Input
+                id="edit-site-helper-name"
                 value={helperName}
                 onChange={(e) => setHelperName(e.target.value)}
                 placeholder="e.g. Ali Khan"
@@ -1322,8 +1342,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Name</Label>
+              <Label htmlFor="edit-site-poc-name">POC Name</Label>
               <Input
+                id="edit-site-poc-name"
                 value={pocName}
                 onChange={(e) => setPocName(e.target.value)}
                 placeholder="e.g. John Smith"
@@ -1331,8 +1352,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>POC Contact Number</Label>
+              <Label htmlFor="edit-site-poc-contact">POC Contact Number</Label>
               <Input
+                id="edit-site-poc-contact"
                 value={pocContact}
                 onChange={(e) => setPocContact(e.target.value)}
                 placeholder="e.g. +1-555-0123"
@@ -1340,8 +1362,9 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Designation</Label>
+              <Label htmlFor="edit-site-poc-designation">Designation</Label>
               <Input
+                id="edit-site-poc-designation"
                 value={pocDesignation}
                 onChange={(e) => setPocDesignation(e.target.value)}
                 placeholder="e.g. Manager, Engineer"
@@ -1349,28 +1372,37 @@ export default function PersonDetail() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Status *</Label>
-              <select
-                value={siteStatus}
-                onChange={(e) => setSiteStatus(e.target.value as any)}
-                className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm"
-              >
-                <option value="">Select status...</option>
-                {PERSON_SITE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-              </select>
+              <Label htmlFor="edit-site-status">Status *</Label>
+              <Select value={siteStatus} onValueChange={(value) => setSiteStatus(value as (typeof PERSON_SITE_STATUSES)[number])}>
+                <SelectTrigger id="edit-site-status" className="w-full">
+                  <SelectValue placeholder="Select status..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {PERSON_SITE_STATUSES.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {siteStatus === "Scheduled" && (
               <div className="space-y-2">
-                <Label>Scheduled Date</Label>
-                <Input type="date" value={scheduledDate} onChange={(e) => setScheduledDate(e.target.value)} />
+                <Label htmlFor="edit-site-scheduled-date">Scheduled Date</Label>
+                <Input
+                  id="edit-site-scheduled-date"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditSiteOpen(false)}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditSiteOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => editSiteMutation.mutate()} disabled={editSiteMutation.isPending}>
+            <Button className="w-full sm:w-auto" onClick={() => editSiteMutation.mutate()} disabled={editSiteMutation.isPending}>
               {editSiteMutation.isPending ? "Updating..." : "Update Site"}
             </Button>
           </DialogFooter>
