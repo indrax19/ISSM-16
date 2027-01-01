@@ -123,6 +123,12 @@ export default function PersonDetail() {
   const filteredSites = sites.filter((site) =>
     (site.site_name || "").toLowerCase().includes(siteFilter.trim().toLowerCase())
   );
+  const [sitePageSize, setSitePageSize] = useState<"25" | "50" | "all">("25");
+  const [sitePage, setSitePage] = useState(1);
+  const sitePageCount = sitePageSize === "all" ? 1 : Math.max(1, Math.ceil(filteredSites.length / Number(sitePageSize)));
+  const currentSitePage = Math.min(sitePage, sitePageCount);
+  const sitePageStart = sitePageSize === "all" ? 0 : (currentSitePage - 1) * Number(sitePageSize);
+  const pagedSites = sitePageSize === "all" ? filteredSites : filteredSites.slice(sitePageStart, sitePageStart + Number(sitePageSize));
 
   // Realtime subscriptions
   useEffect(() => technicalProjectsAPI.subscribeAll(setTechnicalProjects), []);
@@ -722,7 +728,7 @@ export default function PersonDetail() {
             <Input
               placeholder="Search by site name..."
               value={siteFilter}
-              onChange={(e) => setSiteFilter(e.target.value)}
+              onChange={(e) => { setSiteFilter(e.target.value); setSitePage(1); }}
               className="w-full sm:max-w-sm"
             />
             <Button onClick={() => setAddSiteOpen(true)} className="w-full gap-2 sm:w-auto">
@@ -756,9 +762,9 @@ export default function PersonDetail() {
                         </TableCell>
                       </TableRow>
                     )}
-                    {filteredSites.map((site, index) => (
+                    {pagedSites.map((site, index) => (
                       <TableRow key={site.id} className={`${PERSON_SITE_STATUS_ROW_CLASSES[site.status as (typeof PERSON_SITE_STATUSES)[number]] || "bg-background hover:bg-muted/50"} transition-colors`}>
-                        <TableCell className="text-muted-foreground">{filteredSites.length - index}</TableCell>
+                        <TableCell className="text-muted-foreground">{filteredSites.length - (sitePageStart + index)}</TableCell>
                         <TableCell className="font-medium">{site.site_name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.location || "—"}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{site.helper_name || "—"}</TableCell>
@@ -853,6 +859,37 @@ export default function PersonDetail() {
               )}
             </CardContent>
           </Card>
+          {filteredSites.length > 0 && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>Rows per page</span>
+                <Select
+                  value={sitePageSize}
+                  onValueChange={(value) => { setSitePageSize(value as "25" | "50" | "all"); setSitePage(1); }}
+                >
+                  <SelectTrigger className="h-9 w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <span className="text-sm text-muted-foreground">
+                  Page {currentSitePage} of {sitePageCount} ({filteredSites.length} sites)
+                </span>
+                <Button variant="outline" size="sm" onClick={() => setSitePage(currentSitePage - 1)} disabled={currentSitePage <= 1}>
+                  Previous
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setSitePage(currentSitePage + 1)} disabled={currentSitePage >= sitePageCount}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
